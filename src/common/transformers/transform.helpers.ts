@@ -44,6 +44,33 @@ export const toInteger = ({ value }: TransformFnParams): unknown => {
     return Number.parseInt(raw, 10);
 };
 
+/**
+ * Như `toInteger` nhưng cho cột nullable: `null`, `"null"` và chuỗi rỗng đều thành
+ * `null` — multipart không gửi được null thật, chuỗi rỗng là cách duy nhất để xoá.
+ */
+export const toNullableInteger = ({ value }: TransformFnParams): unknown => {
+    const raw: unknown = value;
+    if (raw === null || raw === 'null' || (typeof raw === 'string' && raw.trim() === '')) {
+        return null;
+    }
+    return toInteger({ value: raw } as TransformFnParams);
+};
+
+/**
+ * Mảng trong query string: nhận cả `?ids=a,b` lẫn `?ids=a&ids=b` (axios/qs gửi
+ * kiểu sau). Phần tử rỗng bị bỏ.
+ */
+export const toCsvArray = ({ value }: TransformFnParams): unknown => {
+    const raw: unknown = value;
+    if (raw === undefined || raw === null || raw === '') return undefined;
+    const parts = Array.isArray(raw) ? raw : [raw];
+    if (!parts.every((part) => typeof part === 'string')) return raw;
+    return parts
+        .flatMap((part) => part.split(','))
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0);
+};
+
 export const toUpperCase = ({ value }: TransformFnParams): unknown => {
     const raw: unknown = value;
     return typeof raw === 'string' ? raw.toUpperCase() : raw;

@@ -18,6 +18,8 @@ import { NotificationSettingsModule } from './modules/notification-settings/noti
 import { PaymentSettingsModule } from './modules/payment-settings/payment-settings.module';
 import { CustomerAddressesModule } from './modules/customer-addresses/customer-addresses.module';
 import { PagesModule } from './modules/pages/pages.module';
+import { PcBuildsModule } from './modules/pc-builds/pc-builds.module';
+import { ProductAttributesModule } from './modules/product-attributes/product-attributes.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BrandsModule } from './modules/brands/brands.module';
 import { CarouselsModule } from './modules/carousels/carousels.module';
@@ -74,6 +76,8 @@ import { RedisModule } from './redis/redis.module';
         CustomerAddressesModule,
         ArticlesModule,
         PagesModule,
+        ProductAttributesModule,
+        PcBuildsModule,
         OrdersModule,
         CartModule,
         PaymentsModule,

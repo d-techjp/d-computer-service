@@ -97,6 +97,14 @@ export class Product extends SoftDeletableEntity {
     @Column({ type: 'boolean', default: false })
     isFeatured: boolean;
 
+    @ApiPropertyOptional({
+        example: 36,
+        nullable: true,
+        description: 'Số tháng bảo hành — null = chưa khai (không phải "không bảo hành")',
+    })
+    @Column({ type: 'int', nullable: true })
+    warrantyMonths: number | null;
+
     @ApiProperty({
         default: false,
         description:

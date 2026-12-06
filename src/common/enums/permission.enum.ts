@@ -32,6 +32,8 @@ export enum PermissionCode {
 
     INVENTORY_MANAGE = 'inventory.manage',
 
+    PC_BUILDS_MANAGE = 'pc_builds.manage',
+
     LOGS_VIEW = 'logs.view',
 
     SETTINGS_MANAGE = 'settings.manage',
@@ -131,6 +133,12 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
         description: 'Điều chỉnh tồn kho, xem cảnh báo sắp hết hàng',
     },
     {
+        code: PermissionCode.PC_BUILDS_MANAGE,
+        name: 'Build PC',
+        module: 'order',
+        description: 'Soạn, sửa, nhân bản cấu hình Build PC và in 請求書 cho khách',
+    },
+    {
         code: PermissionCode.LOGS_VIEW,
         name: 'Xem nhật ký hoạt động',
         module: 'system',
@@ -177,6 +185,7 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
             PermissionCode.SITE_SETTINGS_MANAGE,
             PermissionCode.SITE_PAGES_MANAGE,
             PermissionCode.ARTICLE_MANAGE,
+            PermissionCode.PC_BUILDS_MANAGE,
         ],
     },
     {

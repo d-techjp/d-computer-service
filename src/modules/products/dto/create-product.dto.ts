@@ -6,18 +6,23 @@ import {
     IsArray,
     IsBoolean,
     IsEnum,
+    IsInt,
     IsOptional,
     IsString,
     IsUUID,
     IsUrl,
     Matches,
+    Max,
     MaxLength,
+    Min,
     MinLength,
+    ValidateIf,
     ValidateNested,
 } from 'class-validator';
 import {
     toBoolean,
     toJsonArrayOf,
+    toNullableInteger,
     toStringArray,
     toTrimmed,
 } from '../../../common/transformers/transform.helpers';
@@ -133,6 +138,19 @@ export class CreateProductDto {
     @IsBoolean()
     @IsOptional()
     isFeatured?: boolean;
+
+    @ApiPropertyOptional({
+        example: 36,
+        nullable: true,
+        description: 'Số tháng bảo hành (0–120). Gửi null hoặc chuỗi rỗng (multipart) để xoá.',
+    })
+    @Transform(toNullableInteger)
+    @ValidateIf((_dto, value) => value !== null)
+    @IsInt()
+    @Min(0)
+    @Max(120)
+    @IsOptional()
+    warrantyMonths?: number | null;
 
     @ApiPropertyOptional({ format: 'uuid' })
     @IsUUID()
