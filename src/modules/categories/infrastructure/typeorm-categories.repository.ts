@@ -98,6 +98,12 @@ export class TypeOrmCategoriesRepository extends CategoriesRepository {
         await this.repo.softRemove(category);
     }
 
+    countBySkuCode(skuCode: string, excludeId?: string): Promise<number> {
+        return this.repo.count({
+            where: excludeId ? { skuCode, id: Not(excludeId) } : { skuCode },
+        });
+    }
+
     countBySlug(slug: string, excludeId?: string): Promise<number> {
         return this.repo.count({
             where: excludeId ? { slug, id: Not(excludeId) } : { slug },

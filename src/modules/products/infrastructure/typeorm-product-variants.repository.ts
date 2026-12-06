@@ -84,6 +84,39 @@ export class TypeOrmProductVariantsRepository extends ProductVariantsRepository 
         return this.repo.count({ where: excludeId ? { sku, id: Not(excludeId) } : { sku } });
     }
 
+    async findSkusByPrefix(prefix: string): Promise<string[]> {
+        // Escape ký tự đại diện của LIKE — tiền tố đã qua SKU_CODE_RULE nhưng phòng xa
+        const pattern = `${prefix.replace(/[\\%_]/g, '\\$&')}%`;
+        const rows = await this.repo
+            .createQueryBuilder('variant')
+            .withDeleted()
+            .select('variant.sku', 'sku')
+            .where('variant.sku LIKE :pattern', { pattern })
+            .getRawMany<{ sku: string }>();
+        return rows.map((row) => row.sku);
+    }
+
+    findBySku(sku: string): Promise<ProductVariant | null> {
+        return this.findOneWithLiveProduct('variant.sku = :code', sku);
+    }
+
+    findByBarcode(barcode: string): Promise<ProductVariant | null> {
+        return this.findOneWithLiveProduct('variant.barcode = :code', barcode);
+    }
+
+    /**
+     * Xoá mềm sản phẩm KHÔNG xoá biến thể con, nên phải inner join + lọc sản phẩm
+     * chưa xoá — nếu không, quét tem cũ của sản phẩm đã gỡ vẫn ra hàng (với
+     * `product: null`) và POS bán được.
+     */
+    private findOneWithLiveProduct(condition: string, code: string) {
+        return this.repo
+            .createQueryBuilder('variant')
+            .innerJoinAndSelect('variant.product', 'product', 'product.deletedAt IS NULL')
+            .where(condition, { code })
+            .getOne();
+    }
+
     async softRemove(variant: ProductVariant): Promise<void> {
         await this.repo.softRemove(variant);
     }

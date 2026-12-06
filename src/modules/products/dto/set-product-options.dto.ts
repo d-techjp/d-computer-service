@@ -8,12 +8,14 @@ import {
     IsNumber,
     IsOptional,
     IsString,
+    Matches,
     MaxLength,
     Min,
     MinLength,
     ValidateNested,
 } from 'class-validator';
 import { toTrimmed, toUpperTrimmed } from '../../../common/transformers/transform.helpers';
+import { SKU_MESSAGE, SKU_RULE } from '../../../common/utils/sku-code.util';
 
 export class ProductOptionValueInputDto {
     @ApiProperty({ example: '16GB' })
@@ -79,6 +81,7 @@ export class GenerateVariantsDto {
     @IsString()
     @MinLength(2)
     @MaxLength(60)
+    @Matches(SKU_RULE, { message: SKU_MESSAGE })
     skuPrefix: string;
 
     @ApiProperty({ example: 15990000, description: 'Giá khởi tạo cho mọi biến thể sinh ra' })

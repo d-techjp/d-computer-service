@@ -56,6 +56,10 @@ export class ProductVariant extends SoftDeletableEntity {
     sku: string;
 
     @ApiPropertyOptional({ example: '8935001234567', description: 'EAN/UPC để quét mã tại quầy' })
+    @Index('uq_product_variants_barcode', {
+        unique: true,
+        where: '"barcode" IS NOT NULL AND "deleted_at" IS NULL',
+    })
     @Column({ type: 'varchar', length: 64, nullable: true })
     barcode: string | null;
 

@@ -1,4 +1,9 @@
-import { toInteger, toTrimmed } from '../../../common/transformers/transform.helpers';
+import {
+    toInteger,
+    toTrimmed,
+    toUpperTrimmed,
+} from '../../../common/transformers/transform.helpers';
+import { SKU_CODE_MESSAGE, SKU_CODE_RULE } from '../../../common/utils/sku-code.util';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
@@ -28,6 +33,16 @@ export class CreateBrandDto {
     @Matches(SLUG_RULE, { message: SLUG_MESSAGE })
     @IsOptional()
     slug?: string;
+
+    @ApiPropertyOptional({
+        example: 'LOGI',
+        description: 'Mã ghép vào SKU (2–5 ký tự A–Z, 0–9). Bỏ trống khi tạo để tự sinh từ slug',
+    })
+    @Transform(toUpperTrimmed)
+    @IsString()
+    @Matches(SKU_CODE_RULE, { message: SKU_CODE_MESSAGE })
+    @IsOptional()
+    skuCode?: string;
 
     @ApiPropertyOptional()
     @IsString()

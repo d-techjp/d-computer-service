@@ -12,6 +12,8 @@ import { ProductBundlesService } from './application/product-bundles.service';
 import { ProductOptionsService } from './application/product-options.service';
 import { ProductVariantsService } from './application/product-variants.service';
 import { ProductsService } from './application/products.service';
+import { SkuSuggestionService } from './application/sku-suggestion.service';
+import { VariantLookupService } from './application/variant-lookup.service';
 import { ClientProductsController } from './client/client-products.controller';
 import { ClientProductsService } from './client/client-products.service';
 import { ClientVariantsController } from './client/client-variants.controller';
@@ -59,6 +61,8 @@ import { TypeOrmProductsRepository } from './infrastructure/typeorm-products.rep
         ProductVariantsService,
         ProductOptionsService,
         ProductBundlesService,
+        VariantLookupService,
+        SkuSuggestionService,
         ClientProductsService,
         ClientVariantsService,
         AdminCostPriceService,

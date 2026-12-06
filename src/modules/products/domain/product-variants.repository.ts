@@ -33,6 +33,18 @@ export abstract class ProductVariantsRepository {
 
     abstract countBySku(sku: string, excludeId?: string): Promise<number>;
 
+    /**
+     * Mọi SKU bắt đầu bằng `prefix`, KỂ CẢ biến thể đã xoá mềm — số thứ tự đã cấp
+     * thì không cấp lại, kẻo tem/đơn cũ trỏ nhầm sang hàng mới.
+     */
+    abstract findSkusByPrefix(prefix: string): Promise<string[]>;
+
+    /** Khớp chính xác theo SKU (kèm `product`); bỏ qua biến thể hoặc sản phẩm cha đã xoá mềm. */
+    abstract findBySku(sku: string): Promise<ProductVariant | null>;
+
+    /** Khớp chính xác theo mã vạch EAN/JAN (kèm `product`); bỏ qua biến thể hoặc sản phẩm cha đã xoá mềm. */
+    abstract findByBarcode(barcode: string): Promise<ProductVariant | null>;
+
     abstract softRemove(variant: ProductVariant): Promise<void>;
 
     /**

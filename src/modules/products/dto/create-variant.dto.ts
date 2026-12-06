@@ -11,6 +11,7 @@ import {
     IsString,
     IsUUID,
     IsUrl,
+    Matches,
     MaxLength,
     Min,
     MinLength,
@@ -21,6 +22,7 @@ import {
     toTrimmed,
     toUpperTrimmed,
 } from '../../../common/transformers/transform.helpers';
+import { SKU_MESSAGE, SKU_RULE } from '../../../common/utils/sku-code.util';
 import { BundleInventoryPolicy } from '../entities/product-variant.entity';
 
 /**
@@ -44,6 +46,9 @@ export class CreateVariantDto {
     @IsString()
     @MinLength(2)
     @MaxLength(100)
+    // Chỉ chặn ký tự (dấu cách, ký tự lạ); SKU khác chuẩn gợi ý vẫn được nhận.
+    // Áp cả khi đổi SKU qua PATCH — SKU cũ không gửi lại thì không bị kiểm.
+    @Matches(SKU_RULE, { message: SKU_MESSAGE })
     sku: string;
 
     @ApiPropertyOptional({ example: '8935001234567' })

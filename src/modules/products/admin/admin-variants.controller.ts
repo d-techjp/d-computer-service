@@ -9,6 +9,7 @@ import {
     ParseUUIDPipe,
     Patch,
     Put,
+    Query,
     UploadedFiles,
     UseInterceptors,
 } from '@nestjs/common';
@@ -26,7 +27,12 @@ import type { BundleAvailability } from '../application/product-bundles.service'
 import { ProductBundlesService } from '../application/product-bundles.service';
 import type { VariantImageFiles } from '../application/product-variants.service';
 import { ProductVariantsService } from '../application/product-variants.service';
+import type { SkuAvailability, SkuSuggestion } from '../application/sku-suggestion.service';
+import { SkuSuggestionService } from '../application/sku-suggestion.service';
+import { VariantLookupService } from '../application/variant-lookup.service';
 import { AdjustStockDto } from '../dto/adjust-stock.dto';
+import { LookupVariantDto } from '../dto/lookup-variant.dto';
+import { SkuAvailabilityQueryDto, SkuSuggestionQueryDto } from '../dto/sku-suggestion.dto';
 import { SetBundleItemsDto } from '../dto/set-bundle-items.dto';
 import { UpdateVariantDto } from '../dto/update-variant.dto';
 import { ProductBundleItem } from '../entities/product-bundle-item.entity';
@@ -63,6 +69,8 @@ export class AdminVariantsController {
         private readonly variantsService: ProductVariantsService,
         private readonly bundlesService: ProductBundlesService,
         private readonly costPriceService: AdminCostPriceService,
+        private readonly lookupService: VariantLookupService,
+        private readonly skuSuggestionService: SkuSuggestionService,
     ) {}
 
     @Get('low-stock')
@@ -70,6 +78,41 @@ export class AdminVariantsController {
     @ApiOperation({ summary: 'Biến thể dưới ngưỡng cảnh báo tồn kho, kèm `costPrice`' })
     async findLowStock(): Promise<ProductVariant[]> {
         return this.costPriceService.attach(await this.variantsService.findLowStock());
+    }
+
+    // Ba route tĩnh dưới đây phải khai báo TRƯỚC `:id`, nếu không Express khớp
+    // "lookup"/"sku-…" vào `:id` và ParseUUIDPipe trả 400
+    @Get('sku-suggestion')
+    @ApiOperation({
+        summary: 'Gợi ý SKU chuẩn `{DANH MỤC}-{HÃNG}-{SỐ}` cho sản phẩm mới',
+        description:
+            'Số thứ tự = lớn nhất đã cấp (kể cả biến thể đã xoá) + 1. Chỉ gợi ý, không giữ chỗ.',
+    })
+    suggestSku(@Query() query: SkuSuggestionQueryDto): Promise<SkuSuggestion> {
+        return this.skuSuggestionService.suggest(query.categoryId, query.brandId);
+    }
+
+    @Get('sku-availability')
+    @ApiOperation({ summary: 'Kiểm tra SKU đúng ký tự cho phép và chưa bị dùng' })
+    checkSku(@Query() query: SkuAvailabilityQueryDto): Promise<SkuAvailability> {
+        return this.skuSuggestionService.checkAvailability(query.sku);
+    }
+
+    @Get('lookup')
+    // Thu ngân POS chỉ có ORDERS_MANAGE, nhân viên kho in tem chỉ có INVENTORY_MANAGE
+    @RequirePermissions(
+        PermissionCode.PRODUCT_MANAGE,
+        PermissionCode.INVENTORY_MANAGE,
+        PermissionCode.ORDERS_MANAGE,
+    )
+    @ApiOperation({
+        summary: 'Tra biến thể theo mã quét được (SKU trên tem QR hoặc mã vạch JAN)',
+        description:
+            'Khớp chính xác, SKU được ưu tiên trước barcode. Kèm `product`, không kèm `costPrice`. ' +
+            'Dùng cho quét mã ở POS và màn in tem. 404 nếu không có biến thể nào khớp.',
+    })
+    lookup(@Query() query: LookupVariantDto): Promise<ProductVariant> {
+        return this.lookupService.findByCode(query.code);
     }
 
     @Get(':id')

@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PaginatedResult } from '../../../common/dto/paginated-result.dto';
+import { resolveSkuCode } from '../../../common/utils/sku-code.util';
 import { slugify } from '../../../common/utils/slug.util';
 import { BrandsRepository } from '../domain/brands.repository';
 import type { CreateBrandDto } from '../dto/create-brand.dto';
@@ -13,7 +14,10 @@ export class BrandsService {
 
     async create(dto: CreateBrandDto): Promise<Brand> {
         const slug = await this.resolveSlug(dto.slug ?? dto.name);
-        return this.brandsRepository.save(this.brandsRepository.create({ ...dto, slug }));
+        const skuCode = await resolveSkuCode(dto.skuCode, slug, (code) =>
+            this.brandsRepository.countBySkuCode(code),
+        );
+        return this.brandsRepository.save(this.brandsRepository.create({ ...dto, slug, skuCode }));
     }
 
     async findAll(query: QueryBrandDto): Promise<PaginatedResult<Brand>> {
@@ -42,7 +46,14 @@ export class BrandsService {
             brand.slug = await this.resolveSlug(dto.name, id);
         }
 
-        const { slug: _slug, ...rest } = dto;
+        // Đổi mã chỉ ảnh hưởng SKU gợi ý từ nay về sau — SKU đã cấp giữ nguyên
+        if (dto.skuCode && dto.skuCode !== brand.skuCode) {
+            brand.skuCode = await resolveSkuCode(dto.skuCode, brand.slug, (code) =>
+                this.brandsRepository.countBySkuCode(code, id),
+            );
+        }
+
+        const { slug: _slug, skuCode: _skuCode, ...rest } = dto;
         Object.assign(brand, rest);
         return this.brandsRepository.save(brand);
     }

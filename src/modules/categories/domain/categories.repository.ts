@@ -21,6 +21,9 @@ export abstract class CategoriesRepository {
 
     abstract countBySlug(slug: string, excludeId?: string): Promise<number>;
 
+    /** Đếm bản ghi chưa xoá đang giữ mã SKU này (chống trùng `skuCode`). */
+    abstract countBySkuCode(skuCode: string, excludeId?: string): Promise<number>;
+
     abstract countByParentId(parentId: string): Promise<number>;
 
     /** Số sản phẩm (chưa xoá) gán trực tiếp vào category này — dùng chặn xoá khi đang được dùng. */

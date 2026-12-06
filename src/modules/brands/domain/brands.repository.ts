@@ -27,6 +27,9 @@ export abstract class BrandsRepository {
     /** Đếm bản ghi trùng slug, trừ `excludeId` — phục vụ vòng lặp sinh slug duy nhất. */
     abstract countBySlug(slug: string, excludeId?: string): Promise<number>;
 
+    /** Đếm bản ghi chưa xoá đang giữ mã SKU này (chống trùng `skuCode`). */
+    abstract countBySkuCode(skuCode: string, excludeId?: string): Promise<number>;
+
     /** Số sản phẩm (chưa xoá) gán vào brand này — dùng chặn xoá khi đang được dùng. */
     abstract countProductsByBrandId(brandId: string): Promise<number>;
 }

@@ -14,6 +14,17 @@ export class Category extends SoftDeletableEntity {
     @Column({ type: 'varchar', length: 180 })
     slug: string;
 
+    @ApiPropertyOptional({
+        example: 'MOU',
+        description: 'Mã 2–5 ký tự ghép vào SKU chuẩn `{DANH MỤC}-{HÃNG}-{SỐ}`',
+    })
+    @Index('uq_categories_sku_code', {
+        unique: true,
+        where: '"sku_code" IS NOT NULL AND "deleted_at" IS NULL',
+    })
+    @Column({ type: 'varchar', length: 5, nullable: true })
+    skuCode: string | null;
+
     @ApiPropertyOptional()
     @Column({ type: 'text', nullable: true })
     description: string | null;

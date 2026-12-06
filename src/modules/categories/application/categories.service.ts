@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PaginatedResult } from '../../../common/dto/paginated-result.dto';
+import { resolveSkuCode } from '../../../common/utils/sku-code.util';
 import { slugify } from '../../../common/utils/slug.util';
 import { CategoriesRepository } from '../domain/categories.repository';
 import type { CreateCategoryDto } from '../dto/create-category.dto';
@@ -15,7 +16,10 @@ export class CategoriesService {
         const slug = await this.resolveSlug(dto.slug ?? dto.name);
         if (dto.parentId) await this.findOne(dto.parentId);
 
-        const category = this.categoriesRepository.create({ ...dto, slug });
+        const skuCode = await resolveSkuCode(dto.skuCode, slug, (code) =>
+            this.categoriesRepository.countBySkuCode(code),
+        );
+        const category = this.categoriesRepository.create({ ...dto, slug, skuCode });
         return this.categoriesRepository.save(category);
     }
 
@@ -68,7 +72,14 @@ export class CategoriesService {
             await this.assertValidParent(id, dto.parentId);
         }
 
-        const { slug: _slug, ...rest } = dto;
+        // Đổi mã chỉ ảnh hưởng SKU gợi ý từ nay về sau — SKU đã cấp giữ nguyên
+        if (dto.skuCode && dto.skuCode !== category.skuCode) {
+            category.skuCode = await resolveSkuCode(dto.skuCode, category.slug, (code) =>
+                this.categoriesRepository.countBySkuCode(code, id),
+            );
+        }
+
+        const { slug: _slug, skuCode: _skuCode, ...rest } = dto;
         Object.assign(category, rest);
         return this.categoriesRepository.save(category);
     }

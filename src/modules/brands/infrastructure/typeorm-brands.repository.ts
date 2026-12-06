@@ -79,6 +79,12 @@ export class TypeOrmBrandsRepository extends BrandsRepository {
         await this.repo.softRemove(brand);
     }
 
+    countBySkuCode(skuCode: string, excludeId?: string): Promise<number> {
+        return this.repo.count({
+            where: excludeId ? { skuCode, id: Not(excludeId) } : { skuCode },
+        });
+    }
+
     countBySlug(slug: string, excludeId?: string): Promise<number> {
         return this.repo.count({
             where: excludeId ? { slug, id: Not(excludeId) } : { slug },
