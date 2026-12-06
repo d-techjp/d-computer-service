@@ -54,6 +54,7 @@ interface Dictionary {
     subtotal: string;
     discount: string;
     shipping: string;
+    assemblyFee: string;
     total: string;
     shipTo: string;
     note: string;
@@ -86,6 +87,7 @@ const DICTIONARIES: Record<'ja' | 'vi', Dictionary> = {
         subtotal: '小計',
         discount: '割引',
         shipping: '送料',
+        assemblyFee: '組立費',
         total: '合計（税込）',
         shipTo: 'お届け先',
         note: '備考',
@@ -152,6 +154,7 @@ const DICTIONARIES: Record<'ja' | 'vi', Dictionary> = {
         subtotal: 'Tạm tính',
         discount: 'Giảm giá',
         shipping: 'Phí vận chuyển',
+        assemblyFee: 'Phí lắp ráp',
         total: 'Tổng cộng',
         shipTo: 'Giao đến',
         note: 'Ghi chú',
@@ -356,6 +359,7 @@ function orderDetailsHtml(order: Order, t: Dictionary): string {
     ];
     if (order.discount > 0) totals.push([t.discount, `-${formatYen(order.discount)}`, false]);
     totals.push([t.shipping, formatYen(order.shippingFee), false]);
+    if (order.assemblyFee > 0) totals.push([t.assemblyFee, formatYen(order.assemblyFee), false]);
     totals.push([t.total, formatYen(order.total), true]);
 
     const address = order.shippingAddress;
@@ -416,10 +420,9 @@ function orderDetailsText(order: Order, t: Dictionary): string {
     }
     lines.push('', `${t.subtotal}: ${formatYen(order.subtotal)}`);
     if (order.discount > 0) lines.push(`${t.discount}: -${formatYen(order.discount)}`);
-    lines.push(
-        `${t.shipping}: ${formatYen(order.shippingFee)}`,
-        `${t.total}: ${formatYen(order.total)}`,
-    );
+    lines.push(`${t.shipping}: ${formatYen(order.shippingFee)}`);
+    if (order.assemblyFee > 0) lines.push(`${t.assemblyFee}: ${formatYen(order.assemblyFee)}`);
+    lines.push(`${t.total}: ${formatYen(order.total)}`);
     if (order.channel !== OrderChannel.IN_STORE) {
         lines.push(
             '',

@@ -51,6 +51,13 @@ const CODE_RETRY_LIMIT = 5;
  *   hàng) — nơi gọi phải hoàn tiền rồi gọi `markPaymentRefunded`.
  * - `ignored`: đã xử lý trước đó (webhook gửi lại) — không làm gì.
  */
+/** Các khoản tiền do SERVER quyết định — `assemblyFee` chỉ có ở đơn tạo từ Build PC */
+export interface OrderPricing {
+    discount: number;
+    shippingFee: number;
+    assemblyFee?: number;
+}
+
 export type OnlinePaymentOutcome = 'confirmed' | 'needs_refund' | 'ignored';
 
 @Injectable()
@@ -89,8 +96,8 @@ export class OrdersService {
     async create(
         dto: CreateOrderDto,
         userId: string | null,
-        pricing: { discount: number; shippingFee: number } = { discount: 0, shippingFee: 0 },
-        options: { awaitingPayment?: boolean; channel?: OrderChannel } = {},
+        pricing: OrderPricing = { discount: 0, shippingFee: 0 },
+        options: { awaitingPayment?: boolean; channel?: OrderChannel; pcBuildId?: string } = {},
     ): Promise<Order> {
         const awaitingPayment = options.awaitingPayment ?? false;
         const channel = options.channel ?? OrderChannel.ONLINE;
@@ -260,6 +267,7 @@ export class OrdersService {
                 subtotal = this.round(subtotal);
                 const discount = this.round(pricing.discount);
                 const shippingFee = this.round(pricing.shippingFee);
+                const assemblyFee = this.round(pricing.assemblyFee ?? 0);
 
                 if (discount > subtotal) {
                     throw new BadRequestException('Giảm giá không được lớn hơn tổng tiền hàng');
@@ -282,11 +290,13 @@ export class OrdersService {
                         subtotal,
                         discount,
                         shippingFee,
-                        total: this.round(subtotal - discount + shippingFee),
+                        assemblyFee,
+                        total: this.round(subtotal - discount + shippingFee + assemblyFee),
                         shippingAddress: dto.shippingAddress,
                         note: dto.note ?? null,
                         customerEmail: dto.customerEmail ?? null,
                         locale: dto.locale ?? DEFAULT_ORDER_LOCALE,
+                        pcBuildId: options.pcBuildId ?? null,
                         items: parentItems,
                     }),
                 );

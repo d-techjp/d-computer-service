@@ -25,5 +25,7 @@ import { StripeWebhookController } from './stripe-webhook.controller';
     imports: [OrdersModule, CartModule, UsersModule, PaymentSettingsModule],
     controllers: [ClientStripeCheckoutController, StripeWebhookController, AdminPosController],
     providers: [StripeGateway, StripeCheckoutService, PosTerminalService],
+    // Build PC lên đơn tại quầy qua đúng luồng POS (khách theo SĐT, máy POS)
+    exports: [PosTerminalService],
 })
 export class PaymentsModule {}

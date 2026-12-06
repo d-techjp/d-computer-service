@@ -4,6 +4,7 @@ import { In, Repository } from 'typeorm';
 import type { RepositoryPage } from '../../../common/interfaces/repository-page.interface';
 import { resolveSortColumn } from '../../../common/utils/query.util';
 import { Category } from '../../categories/entities/category.entity';
+import { Order } from '../../orders/entities/order.entity';
 import { ProductVariant } from '../../products/entities/product-variant.entity';
 import { PcBuildsRepository, type PcBuildListRow } from '../domain/pc-builds.repository';
 import type { QueryPcBuildDto } from '../dto/query-pc-build.dto';
@@ -19,6 +20,7 @@ export class TypeOrmPcBuildsRepository extends PcBuildsRepository {
         @InjectRepository(PcBuild) private readonly repo: Repository<PcBuild>,
         @InjectRepository(ProductVariant) private readonly variants: Repository<ProductVariant>,
         @InjectRepository(Category) private readonly categories: Repository<Category>,
+        @InjectRepository(Order) private readonly orders: Repository<Order>,
     ) {
         super();
     }
@@ -82,6 +84,32 @@ export class TypeOrmPcBuildsRepository extends PcBuildsRepository {
             .getRawMany();
         // getRawMany trả chuỗi cho COUNT -> Number()
         return new Map(rows.map((row) => [row.buildId, Number(row.count)]));
+    }
+
+    async findOrdersByBuild(buildIds: string[]): Promise<Map<string, Order[]>> {
+        if (buildIds.length === 0) return new Map();
+        // QueryBuilder + chọn cột: `find` sẽ kéo theo items (eager) của từng đơn
+        const rows = await this.orders
+            .createQueryBuilder('order')
+            .select([
+                'order.id',
+                'order.code',
+                'order.status',
+                'order.paymentStatus',
+                'order.paymentMethod',
+                'order.total',
+                'order.pcBuildId',
+                'order.createdAt',
+            ])
+            .where('order.pcBuildId IN (:...buildIds)', { buildIds })
+            .orderBy('order.createdAt', 'DESC')
+            .getMany();
+        const byBuild = new Map<string, Order[]>();
+        for (const order of rows) {
+            const key = order.pcBuildId as string;
+            byBuild.set(key, [...(byBuild.get(key) ?? []), order]);
+        }
+        return byBuild;
     }
 
     findById(id: string): Promise<PcBuild | null> {

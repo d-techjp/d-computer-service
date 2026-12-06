@@ -84,8 +84,14 @@ export class PosTerminalService {
     /**
      * Máy POS: đơn chờ thu tiền (bước `collect`). Tiền mặt / chuyển khoản: nhân
      * viên đã cầm tiền nên đơn hoàn tất ngay trong lần gọi này.
+     *
+     * `extra`: chỉ Build PC truyền vào (server đọc từ cấu hình), không nằm trong
+     * DTO để màn POS không tự cộng phí lắp ráp tuỳ ý.
      */
-    async createOrder(dto: CreatePosOrderDto): Promise<Order> {
+    async createOrder(
+        dto: CreatePosOrderDto,
+        extra: { assemblyFee?: number; pcBuildId?: string } = {},
+    ): Promise<Order> {
         const paymentMethod = dto.paymentMethod ?? PaymentMethod.STRIPE_TERMINAL;
         const viaTerminal = paymentMethod === PaymentMethod.STRIPE_TERMINAL;
         // Chưa cấu hình Stripe thì không thu được tiền — chặn trước khi sinh đơn rác
@@ -106,8 +112,12 @@ export class PosTerminalService {
                 locale: 'ja',
             },
             customerId,
-            { discount: dto.discount ?? 0, shippingFee: 0 },
-            { awaitingPayment: viaTerminal, channel: OrderChannel.IN_STORE },
+            { discount: dto.discount ?? 0, shippingFee: 0, assemblyFee: extra.assemblyFee ?? 0 },
+            {
+                awaitingPayment: viaTerminal,
+                channel: OrderChannel.IN_STORE,
+                pcBuildId: extra.pcBuildId,
+            },
         );
     }
 

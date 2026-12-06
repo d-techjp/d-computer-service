@@ -16,7 +16,8 @@ const money = () =>
 
 /**
  * Một cấu hình Build PC soạn tại quầy cho từng khách: N linh kiện + phí lắp ráp.
- * Chỉ dùng trong admin (báo giá / 請求書); tạo đơn từ cấu hình là việc của DT-6.
+ * Chỉ dùng trong admin (báo giá / 請求書). Một cấu hình lên được nhiều đơn (DT-6):
+ * đơn trỏ về cấu hình qua `orders.pc_build_id`.
  *
  * `partsTotal`/`total` là số đã tính lúc lưu (từ đơn giá snapshot), lưu sẵn để
  * danh sách sắp xếp/lọc theo tổng tiền mà không phải join cộng từng dòng.
@@ -42,7 +43,7 @@ export class PcBuild extends SoftDeletableEntity {
     customer?: User | null;
 
     @ApiProperty({
-        example: 'SCOTT LA',
+        example: 'Rampo',
         description: 'Tên in trên 請求書 (khách vãng lai nhập tay)',
     })
     @Column({ type: 'varchar', length: 150, default: '' })

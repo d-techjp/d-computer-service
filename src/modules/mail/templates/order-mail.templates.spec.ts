@@ -34,6 +34,7 @@ function makeOrder(overrides: Partial<Order> = {}): Order {
         subtotal: 20000,
         discount: 0,
         shippingFee: 500,
+        assemblyFee: 0,
         total: 20500,
         note: null,
         cancelReason: null,
@@ -104,6 +105,14 @@ describe('order mail templates', () => {
         expect(mail.text).toContain('- Combo Dell Vostro × 1  ¥20,000');
         expect(mail.text).toContain('・Chuột không dây × 1');
         expect(mail.text).toContain('¥20,500');
+    });
+
+    it('phí lắp ráp (đơn Build PC) chỉ hiện khi lớn hơn 0', () => {
+        const plain = buildOrderPlacedMail(makeOrder(), shop);
+        expect(plain.html).not.toContain('組立費');
+        const build = buildOrderPlacedMail(makeOrder({ assemblyFee: 5000, total: 25500 }), shop);
+        expect(build.html).toContain('組立費');
+        expect(build.text).toContain('組立費: ¥5,000');
     });
 
     it('không gửi mail cho trạng thái nội bộ', () => {

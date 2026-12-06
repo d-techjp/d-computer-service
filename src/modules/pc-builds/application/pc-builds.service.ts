@@ -14,6 +14,7 @@ import type { PcBuildItem } from '../entities/pc-build-item.entity';
 import type { PcBuild } from '../entities/pc-build.entity';
 import { buildPcBuildCode } from './pc-build-code';
 import { PcBuildComponentsService } from './pc-build-components.service';
+import { orderSummaryOf } from './pc-build-order-summary';
 import { computePcBuildTotals, includedTaxOf } from './pc-build-pricing';
 
 const COPY_SUFFIX = ' (bản sao)';
@@ -30,9 +31,13 @@ export class PcBuildsService {
 
     async findAll(query: QueryPcBuildDto): Promise<PaginatedResult<PcBuildListItemDto>> {
         const page = await this.repository.search(query);
+        const orders = await this.repository.findOrdersByBuild(
+            page.items.map(({ build }) => build.id),
+        );
         const items = page.items.map(({ build, itemCount }) => ({
             ...this.withoutRelations(build),
             itemCount,
+            orders: (orders.get(build.id) ?? []).map(orderSummaryOf),
             createdByName: build.createdBy?.fullName ?? null,
         }));
         return new PaginatedResult(items, page.total, query.page, query.limit);
@@ -40,10 +45,12 @@ export class PcBuildsService {
 
     async findOne(id: string): Promise<PcBuildDetailDto> {
         const build = await this.findOrFail(id);
+        const orders = await this.repository.findOrdersByBuild([id]);
         return {
             ...this.withoutRelations(build),
             items: await this.components.withLiveState(build.items ?? []),
             includedTax: includedTaxOf(build.total),
+            orders: (orders.get(id) ?? []).map(orderSummaryOf),
             createdByName: build.createdBy?.fullName ?? null,
             updatedByName: build.updatedBy?.fullName ?? null,
         };

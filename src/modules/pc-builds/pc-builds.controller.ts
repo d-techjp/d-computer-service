@@ -10,7 +10,7 @@ import {
     Post,
     Query,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import { LogActivity } from '../../common/decorators/activity-log.decorator';
 import { AdminController } from '../../common/decorators/admin-controller.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -18,11 +18,14 @@ import { RequirePermissions } from '../../common/decorators/require-permissions.
 import { PaginatedResult } from '../../common/dto/paginated-result.dto';
 import { PermissionCode } from '../../common/enums/permission.enum';
 import { ActivityAction } from '../activity-logs/enums/activity-action.enum';
+import { Order } from '../orders/entities/order.entity';
 import { PcBuildCatalogService } from './application/pc-build-catalog.service';
 import { PcBuildComponentsService } from './application/pc-build-components.service';
 import { PcBuildInvoiceService } from './application/pc-build-invoice.service';
+import { PcBuildOrderService } from './application/pc-build-order.service';
 import { PcBuildsService } from './application/pc-builds.service';
 import { CreatePcBuildDto } from './dto/create-pc-build.dto';
+import { CreatePcBuildOrderDto } from './dto/create-pc-build-order.dto';
 import { PcBuildComponentSearchDto } from './dto/pc-build-component-search.dto';
 import {
     PcBuildComponentDto,
@@ -49,6 +52,7 @@ export class PcBuildsController {
         private readonly componentsService: PcBuildComponentsService,
         private readonly invoiceService: PcBuildInvoiceService,
         private readonly catalogService: PcBuildCatalogService,
+        private readonly orderService: PcBuildOrderService,
     ) {}
 
     @Get()
@@ -158,6 +162,26 @@ export class PcBuildsController {
         @CurrentUser('id') userId: string,
     ): Promise<PcBuildDetailDto> {
         return this.pcBuildsService.duplicate(id, userId);
+    }
+
+    @Post(':id/order')
+    // Ghi đè quyền của class: lên đơn + thu tiền là việc của quyền đơn hàng, và
+    // bước máy POS sau đó (`/admin/pos/*`) cũng đòi đúng quyền này
+    @RequirePermissions(PermissionCode.ORDERS_MANAGE)
+    @LogActivity({ action: ActivityAction.ORDER_PLACED, resource: 'order' })
+    @ApiCreatedResponse({ type: Order })
+    @ApiOperation({
+        summary: 'Tạo đơn tại quầy từ cấu hình',
+        description:
+            'Linh kiện (giá hiện tại), khách và phí lắp ráp lấy từ cấu hình. Một cấu hình lên ' +
+            'được nhiều đơn. `stripe_terminal` → gọi tiếp `POST /admin/pos/orders/:id/collect`.',
+    })
+    createOrder(
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() dto: CreatePcBuildOrderDto,
+        @CurrentUser('id') userId: string,
+    ): Promise<Order> {
+        return this.orderService.createOrder(id, dto, userId);
     }
 
     @Delete(':id')

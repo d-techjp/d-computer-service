@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { OrderStatus, PaymentMethod, PaymentStatus } from '../../orders/enums/order.enum';
 import { PcBuildItem } from '../entities/pc-build-item.entity';
 import { PcBuild } from '../entities/pc-build.entity';
 import { PcBuildSlot } from '../enums/pc-build-slot.enum';
@@ -72,6 +73,30 @@ export class PcBuildItemDetailDto extends PcBuildItem {
     shortage: boolean;
 }
 
+/** Tóm tắt đơn đã tạo từ cấu hình — đủ để hiện badge trạng thái và link sang đơn */
+export class PcBuildOrderSummaryDto {
+    @ApiProperty({ format: 'uuid' })
+    id: string;
+
+    @ApiProperty({ example: 'DH20261206-0001' })
+    code: string;
+
+    @ApiProperty({ enum: OrderStatus })
+    status: OrderStatus;
+
+    @ApiProperty({ enum: PaymentStatus })
+    paymentStatus: PaymentStatus;
+
+    @ApiProperty({ enum: PaymentMethod })
+    paymentMethod: PaymentMethod;
+
+    @ApiProperty({ example: 135500 })
+    total: number;
+
+    @ApiProperty()
+    createdAt: Date;
+}
+
 export class PcBuildDetailDto extends PcBuild {
     @ApiProperty({ type: [PcBuildItemDetailDto] })
     declare items: PcBuildItemDetailDto[];
@@ -84,11 +109,23 @@ export class PcBuildDetailDto extends PcBuild {
 
     @ApiPropertyOptional({ nullable: true })
     updatedByName: string | null;
+
+    @ApiProperty({
+        type: [PcBuildOrderSummaryDto],
+        description: 'Các đơn đã tạo từ cấu hình, mới nhất trước',
+    })
+    orders: PcBuildOrderSummaryDto[];
 }
 
 export class PcBuildListItemDto extends PcBuild {
     @ApiProperty({ example: 9 })
     itemCount: number;
+
+    @ApiProperty({
+        type: [PcBuildOrderSummaryDto],
+        description: 'Các đơn đã tạo từ cấu hình, mới nhất trước',
+    })
+    orders: PcBuildOrderSummaryDto[];
 
     @ApiPropertyOptional({ nullable: true })
     createdByName: string | null;

@@ -1,4 +1,5 @@
 import type { RepositoryPage } from '../../../common/interfaces/repository-page.interface';
+import type { Order } from '../../orders/entities/order.entity';
 import type { ProductVariant } from '../../products/entities/product-variant.entity';
 import type { QueryPcBuildDto } from '../dto/query-pc-build.dto';
 import type { PcBuildItem } from '../entities/pc-build-item.entity';
@@ -29,6 +30,9 @@ export abstract class PcBuildsRepository {
     abstract findById(id: string): Promise<PcBuild | null>;
 
     abstract softRemove(build: PcBuild): Promise<void>;
+
+    /** Đơn đã tạo từ các cấu hình (chỉ cột tóm tắt), mới nhất trước, gom theo cấu hình */
+    abstract findOrdersByBuild(buildIds: string[]): Promise<Map<string, Order[]>>;
 
     /** Số thứ tự tiếp theo của mã 請求書 — lấy từ sequence nên không trùng khi tạo đồng thời */
     abstract nextCodeSequence(): Promise<number>;

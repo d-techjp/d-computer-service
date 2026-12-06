@@ -78,7 +78,17 @@ export class Order extends SoftDeletableEntity {
     @Column(money)
     shippingFee: number;
 
-    @ApiProperty({ example: 32010000, description: 'subtotal - discount + shippingFee' })
+    @ApiProperty({
+        example: 5000,
+        description: 'Phí lắp ráp (đơn tạo từ cấu hình Build PC), 0 với đơn thường',
+    })
+    @Column(money)
+    assemblyFee: number;
+
+    @ApiProperty({
+        example: 32010000,
+        description: 'subtotal - discount + shippingFee + assemblyFee',
+    })
     @Column(money)
     total: number;
 
@@ -136,6 +146,14 @@ export class Order extends SoftDeletableEntity {
     })
     @Column({ type: 'varchar', length: 255, nullable: true })
     stripePaymentIntentId: string | null;
+
+    @ApiPropertyOptional({
+        format: 'uuid',
+        nullable: true,
+        description: 'Cấu hình Build PC đã sinh ra đơn này (một cấu hình lên được nhiều đơn)',
+    })
+    @Column({ type: 'uuid', nullable: true })
+    pcBuildId: string | null;
 
     @ApiProperty({ type: () => [OrderItem] })
     @OneToMany(() => OrderItem, (item) => item.order, { cascade: ['insert'], eager: true })
