@@ -42,6 +42,7 @@ import {
     STOCK_RESERVED_STATUSES,
 } from '../enums/order.enum';
 import { ORDER_EVENTS, OrderPlacedEvent, OrderStatusChangedEvent } from '../events/order.events';
+import { assertPurchasableOnChannel } from './order-purchase-policy';
 
 const CODE_RETRY_LIMIT = 5;
 
@@ -163,6 +164,7 @@ export class OrdersService {
                         throw new NotFoundException(`Không tìm thấy biến thể ${input.variantId}`);
                     }
                     this.assertSellable(variant);
+                    assertPurchasableOnChannel(variant.product, channel);
 
                     const lineTotal = this.round(variant.price * input.quantity);
                     subtotal += lineTotal;

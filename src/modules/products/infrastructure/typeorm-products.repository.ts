@@ -36,6 +36,9 @@ const DETAIL_ORDER = {
     },
 } as const;
 
+/** 取り寄せ品 chưa nhập giá: không có biến thể nào mang giá > 0 */
+const PRICE_UNKNOWN_SQL = '(product.isPriceOnRequest AND product.maxPrice = 0)';
+
 @Injectable()
 export class TypeOrmProductsRepository extends ProductsRepository {
     constructor(@InjectRepository(Product) private readonly repo: Repository<Product>) {
@@ -66,7 +69,13 @@ export class TypeOrmProductsRepository extends ProductsRepository {
         const sortBy = resolveSortColumn(criteria.sortBy, PRODUCT_SORTABLE_COLUMNS, 'createdAt');
         // skip/take (không phải offset/limit) để phân trang theo sản phẩm,
         // không bị lệch vì join bảng variants quan hệ 1-n
-        qb.orderBy(`product.${sortBy}`, criteria.sortOrder)
+        // Xếp theo giá: 取り寄せ品 KHÔNG có giá (giá 0) không có gì để so nên luôn nằm
+        // cuối, không chen lên đầu danh sách "giá tăng dần". 取り寄せ品 có giá thật
+        // vẫn xếp theo giá đó như mọi sản phẩm khác.
+        if (sortBy === 'minPrice') {
+            qb.addSelect(PRICE_UNKNOWN_SQL, 'price_unknown').orderBy('price_unknown', 'ASC');
+        }
+        qb.addOrderBy(`product.${sortBy}`, criteria.sortOrder)
             .skip(criteria.skip)
             .take(criteria.limit);
 
@@ -163,6 +172,12 @@ export class TypeOrmProductsRepository extends ProductsRepository {
         }
         // Lọc theo khoảng giá dùng cột read-model: sản phẩm lọt lưới khi khoảng
         // giá [minPrice, maxPrice] của nó giao với khoảng người dùng yêu cầu.
+        // 取り寄せ品 giá 0 là "chưa có giá", không phải "giá ¥0" — không được lọt vào
+        // khoảng giá nào (vd "dưới ¥50,000"). 取り寄せ品 có giá thật vẫn lọc theo giá
+        // đó: carousel lọc theo giá phải hiện được chúng.
+        if (criteria.minPrice !== undefined || criteria.maxPrice !== undefined) {
+            qb.andWhere(`NOT ${PRICE_UNKNOWN_SQL}`);
+        }
         if (criteria.minPrice !== undefined) {
             qb.andWhere('product.maxPrice >= :minPrice', { minPrice: criteria.minPrice });
         }

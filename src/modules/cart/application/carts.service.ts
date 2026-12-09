@@ -256,7 +256,9 @@ export class CartsService {
         return (
             !variant.product ||
             variant.product.status === ProductStatus.DRAFT ||
-            variant.product.status === ProductStatus.ARCHIVED
+            variant.product.status === ProductStatus.ARCHIVED ||
+            // 取り寄せ品: khách phải liên hệ cửa hàng, không thêm giỏ được
+            variant.product.isPriceOnRequest
         );
     }
 

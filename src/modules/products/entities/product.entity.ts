@@ -97,6 +97,29 @@ export class Product extends SoftDeletableEntity {
     @Column({ type: 'boolean', default: false })
     isFeatured: boolean;
 
+    @ApiProperty({
+        default: false,
+        description:
+            '取り寄せ品: storefront hiện nhãn 取り寄せ品 thay cho giá và badge, không thêm giỏ / ' +
+            'đặt online được — khách liên hệ cửa hàng. Vẫn bán được tại quầy',
+    })
+    @Column({ type: 'boolean', default: false })
+    isPriceOnRequest: boolean;
+
+    @ApiPropertyOptional({
+        example: 1,
+        nullable: true,
+        description:
+            'Dự kiến có hàng sau TỪ bao nhiêu tháng — storefront hiện "入荷まで約1〜3ヶ月" khi ' +
+            'hết hàng hoặc là 取り寄せ品. null = chưa khai',
+    })
+    @Column({ type: 'int', nullable: true })
+    restockLeadMinMonths: number | null;
+
+    @ApiPropertyOptional({ example: 3, nullable: true, description: 'ĐẾN bao nhiêu tháng' })
+    @Column({ type: 'int', nullable: true })
+    restockLeadMaxMonths: number | null;
+
     @ApiPropertyOptional({
         example: 36,
         nullable: true,

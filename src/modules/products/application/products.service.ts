@@ -18,6 +18,7 @@ import {
     ProductType,
 } from '../entities/product.entity';
 import { ProductBundlesService } from './product-bundles.service';
+import { assertRestockLeadRange } from './product-restock-lead';
 import { ProductVariantsService } from './product-variants.service';
 
 export interface ProductImageFiles {
@@ -49,6 +50,7 @@ export class ProductsService {
 
     async create(dto: CreateProductDto, files?: ProductImageFiles): Promise<Product> {
         await this.assertRelationsExist(dto.categoryId, dto.brandId);
+        assertRestockLeadRange(dto);
 
         const productType = dto.productType ?? ProductType.STANDARD;
         const { variants: variantInputs, ...master } = dto;
@@ -129,6 +131,7 @@ export class ProductsService {
     async update(id: string, dto: UpdateProductDto, files?: ProductImageFiles): Promise<Product> {
         const product = await this.findOne(id);
         await this.assertRelationsExist(dto.categoryId, dto.brandId);
+        assertRestockLeadRange(dto, product);
 
         if (dto.slug && dto.slug !== product.slug) {
             product.slug = await this.resolveSlug(dto.slug, id);

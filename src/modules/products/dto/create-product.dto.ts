@@ -32,6 +32,9 @@ import { ProductStatus, ProductType } from '../entities/product.entity';
 import { CreateVariantDto } from './create-variant.dto';
 import { ProductSpecificationDto } from './product-specification.dto';
 
+/** Trần nhập liệu cho thời gian dự kiến có hàng — quá 2 năm thì coi như không hẹn được */
+const MAX_RESTOCK_LEAD_MONTHS = 24;
+
 /**
  * Tạo product master KÈM ít nhất một biến thể. Không cho tạo product "rỗng":
  * product không có variant nào là hàng không bán được, chỉ làm bẩn danh sách
@@ -138,6 +141,43 @@ export class CreateProductDto {
     @IsBoolean()
     @IsOptional()
     isFeatured?: boolean;
+
+    @ApiPropertyOptional({
+        default: false,
+        description: '取り寄せ品 — hiện nhãn thay cho giá, chặn mua online',
+    })
+    @Transform(toBoolean)
+    @IsBoolean()
+    @IsOptional()
+    isPriceOnRequest?: boolean;
+
+    @ApiPropertyOptional({
+        example: 1,
+        nullable: true,
+        description:
+            'Dự kiến có hàng sau TỪ bao nhiêu tháng (0–24, phải <= restockLeadMaxMonths). Gửi null hoặc chuỗi rỗng (multipart) để xoá.',
+    })
+    @Transform(toNullableInteger)
+    @ValidateIf((_dto, value) => value !== null)
+    @IsInt()
+    @Min(0)
+    @Max(MAX_RESTOCK_LEAD_MONTHS)
+    @IsOptional()
+    restockLeadMinMonths?: number | null;
+
+    @ApiPropertyOptional({
+        example: 3,
+        nullable: true,
+        description:
+            'Dự kiến có hàng sau ĐẾN bao nhiêu tháng (0–24). Gửi null hoặc chuỗi rỗng (multipart) để xoá.',
+    })
+    @Transform(toNullableInteger)
+    @ValidateIf((_dto, value) => value !== null)
+    @IsInt()
+    @Min(0)
+    @Max(MAX_RESTOCK_LEAD_MONTHS)
+    @IsOptional()
+    restockLeadMaxMonths?: number | null;
 
     @ApiPropertyOptional({
         example: 36,

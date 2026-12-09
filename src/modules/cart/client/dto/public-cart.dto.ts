@@ -153,7 +153,10 @@ const UNPURCHASABLE_STATUSES: readonly ProductStatus[] = [
  * và các trường hiển thị rơi về giá trị của chính biến thể.
  */
 const isProductPurchasable = (variant: ProductVariant): boolean =>
-    Boolean(variant.product) && !UNPURCHASABLE_STATUSES.includes(variant.product.status);
+    Boolean(variant.product) &&
+    !UNPURCHASABLE_STATUSES.includes(variant.product.status) &&
+    // 取り寄せ品 không bán online — dòng đã nằm trong giỏ từ trước khi bật cờ cũng bị chặn
+    !variant.product.isPriceOnRequest;
 
 export const toPublicCartItem = (item: CartItem): PublicCartItemDto => {
     const variant = item.variant;
