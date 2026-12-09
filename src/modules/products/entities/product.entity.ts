@@ -111,7 +111,7 @@ export class Product extends SoftDeletableEntity {
         nullable: true,
         description:
             'Dự kiến có hàng sau TỪ bao nhiêu tháng — storefront hiện "入荷まで約1〜3ヶ月" khi ' +
-            'hết hàng hoặc là 取り寄せ品. null = chưa khai',
+            'hết hàng (không phụ thuộc 取り寄せ品). null = chưa khai',
     })
     @Column({ type: 'int', nullable: true })
     restockLeadMinMonths: number | null;
