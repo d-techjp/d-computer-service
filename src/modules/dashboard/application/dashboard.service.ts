@@ -31,13 +31,14 @@ export class DashboardService {
         const range = this.resolveRange(query);
         const previous = this.previousRange(range);
 
-        // Tám truy vấn độc lập, không cái nào phụ thuộc kết quả cái nào.
+        // Chín truy vấn độc lập, không cái nào phụ thuộc kết quả cái nào.
         const [
             revenueTotals,
             previousRevenueTotals,
             dailyRevenue,
             statusBreakdown,
             topProducts,
+            staffSales,
             newCustomerCount,
             previousNewCustomerCount,
             lowStockCount,
@@ -47,6 +48,7 @@ export class DashboardService {
             this.dashboardRepository.dailyRevenue(range),
             this.dashboardRepository.statusBreakdown(range),
             this.dashboardRepository.topProducts(range, TOP_PRODUCTS_LIMIT),
+            this.dashboardRepository.staffSales(range),
             this.dashboardRepository.newCustomerCount(range),
             this.dashboardRepository.newCustomerCount(previous),
             this.dashboardRepository.lowStockCount(),
@@ -72,6 +74,7 @@ export class DashboardService {
             revenueByDay: this.fillMissingDays(range, dailyRevenue),
             statusBreakdown,
             topProducts,
+            staffSales,
         };
     }
 

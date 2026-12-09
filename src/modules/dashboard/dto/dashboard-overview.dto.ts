@@ -66,11 +66,32 @@ export class DashboardTopProductDto {
     @ApiProperty({ example: 'Laptop Dell Vostro 3520' })
     productName: string;
 
+    @ApiPropertyOptional({ nullable: true, description: 'Ảnh chụp lúc bán (order_items)' })
+    thumbnail: string | null;
+
     @ApiProperty({ example: 31980000 })
     revenue: number;
 
     @ApiProperty({ example: 2, description: 'Số lượng đã bán trong khoảng' })
     quantity: number;
+}
+
+export class DashboardStaffSalesDto {
+    @ApiPropertyOptional({
+        format: 'uuid',
+        nullable: true,
+        description: 'null khi tài khoản nhân viên đã bị xoá — tên vẫn còn do đơn chụp lại',
+    })
+    staffId: string | null;
+
+    @ApiProperty({ example: 'Nguyễn Văn A' })
+    staffName: string;
+
+    @ApiProperty({ example: 1250000, description: 'Tổng tiền các đơn đã hoàn tất' })
+    revenue: number;
+
+    @ApiProperty({ example: 12, description: 'Số đơn đã hoàn tất' })
+    orderCount: number;
 }
 
 export class DashboardOverviewDto {
@@ -102,4 +123,12 @@ export class DashboardOverviewDto {
 
     @ApiProperty({ type: DashboardTopProductDto, isArray: true })
     topProducts: DashboardTopProductDto[];
+
+    @ApiProperty({
+        type: DashboardStaffSalesDto,
+        isArray: true,
+        description:
+            'Doanh số theo nhân viên bán, giảm dần. Chỉ đơn tại quầy đã hoàn tất có ghi nhân viên',
+    })
+    staffSales: DashboardStaffSalesDto[];
 }

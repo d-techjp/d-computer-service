@@ -26,8 +26,18 @@ export interface OrderStatusCount {
 export interface TopProductRow {
     productId: string | null;
     productName: string;
+    /** Ảnh chụp trong `order_items` — còn dùng được cả khi sản phẩm gốc đã xoá */
+    thumbnail: string | null;
     revenue: number;
     quantity: number;
+}
+
+export interface StaffSalesRow {
+    /** null khi tài khoản nhân viên đã bị xoá — tên vẫn còn do đơn chụp lại */
+    staffId: string | null;
+    staffName: string;
+    revenue: number;
+    orderCount: number;
 }
 
 /**
@@ -50,6 +60,12 @@ export abstract class DashboardRepository {
 
     /** Top sản phẩm theo doanh thu trong khoảng, lấy từ đơn đã hoàn tất. */
     abstract topProducts(range: DateRange, limit: number): Promise<TopProductRow[]>;
+
+    /**
+     * Doanh số theo nhân viên bán, từ đơn đã hoàn tất có ghi nhân viên (đơn tại
+     * quầy). Đơn online không có người bán nên không nằm trong bảng này.
+     */
+    abstract staffSales(range: DateRange): Promise<StaffSalesRow[]>;
 
     /** Số tài khoản khách hàng được tạo trong khoảng. */
     abstract newCustomerCount(range: DateRange): Promise<number>;

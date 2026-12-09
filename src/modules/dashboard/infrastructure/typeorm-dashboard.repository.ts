@@ -17,6 +17,7 @@ import {
     type DateRange,
     type OrderStatusCount,
     type RevenueTotals,
+    type StaffSalesRow,
     type TopProductRow,
 } from '../domain/dashboard.repository';
 
@@ -37,6 +38,13 @@ const ORDER_DAY = `(order.createdAt AT TIME ZONE '${DASHBOARD_TIME_ZONE}')::date
  * "item.productId".
  */
 const TOP_PRODUCT_GROUP_KEY = 'COALESCE(CAST(item.productId AS text), item.sku)';
+
+/**
+ * Gom theo tài khoản nhân viên chứ không theo tên chụp trong đơn: nhân viên đổi
+ * tên giữa kỳ vẫn là một dòng. Tài khoản đã xoá (`sales_staff_id` = null do
+ * `ON DELETE SET NULL`) rơi về tên chụp.
+ */
+const STAFF_GROUP_KEY = 'COALESCE(CAST(order.salesStaffId AS text), order.salesStaffName)';
 
 @Injectable()
 export class TypeOrmDashboardRepository extends DashboardRepository {
@@ -102,6 +110,7 @@ export class TypeOrmDashboardRepository extends DashboardRepository {
             .select(TOP_PRODUCT_GROUP_KEY, 'groupKey')
             .addSelect('MAX(CAST(item.productId AS text))', 'productId')
             .addSelect('MAX(item.productName)', 'productName')
+            .addSelect('MAX(item.thumbnail)', 'thumbnail')
             .addSelect('COALESCE(SUM(item.total), 0)', 'revenue')
             .addSelect('COALESCE(SUM(item.quantity), 0)', 'quantity')
             .where('order.status = :status', { status: OrderStatus.COMPLETED })
@@ -118,6 +127,7 @@ export class TypeOrmDashboardRepository extends DashboardRepository {
             .getRawMany<{
                 productId: string | null;
                 productName: string;
+                thumbnail: string | null;
                 revenue: string;
                 quantity: string;
             }>();
@@ -125,8 +135,37 @@ export class TypeOrmDashboardRepository extends DashboardRepository {
         return rows.map((row) => ({
             productId: row.productId,
             productName: row.productName,
+            thumbnail: row.thumbnail,
             revenue: Number(row.revenue),
             quantity: Number(row.quantity),
+        }));
+    }
+
+    async staffSales({ from, to }: DateRange): Promise<StaffSalesRow[]> {
+        const rows = await this.orderRepo
+            .createQueryBuilder('order')
+            .select(STAFF_GROUP_KEY, 'groupKey')
+            .addSelect('MAX(CAST(order.salesStaffId AS text))', 'staffId')
+            .addSelect('MAX(order.salesStaffName)', 'staffName')
+            .addSelect('COUNT(*)', 'orderCount')
+            .addSelect('COALESCE(SUM(order.total), 0)', 'revenue')
+            .where('order.status = :status', { status: OrderStatus.COMPLETED })
+            .andWhere('order.createdAt BETWEEN :from AND :to', { from, to })
+            .andWhere('order.salesStaffName IS NOT NULL')
+            .groupBy(STAFF_GROUP_KEY)
+            .orderBy('revenue', 'DESC')
+            .getRawMany<{
+                staffId: string | null;
+                staffName: string;
+                orderCount: string;
+                revenue: string;
+            }>();
+
+        return rows.map((row) => ({
+            staffId: row.staffId,
+            staffName: row.staffName,
+            revenue: Number(row.revenue),
+            orderCount: Number(row.orderCount),
         }));
     }
 
