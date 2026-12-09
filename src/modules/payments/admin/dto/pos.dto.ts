@@ -94,6 +94,23 @@ export class CreatePosOrderDto {
     @MaxLength(500)
     @IsOptional()
     note?: string;
+
+    @ApiPropertyOptional({
+        format: 'uuid',
+        description:
+            'Nhân viên bán (từ `GET /admin/pos/staff`). Bỏ trống = tài khoản đang đăng nhập',
+    })
+    @IsUUID()
+    @IsOptional()
+    salesStaffId?: string;
+}
+
+export class PosStaffDto {
+    @ApiProperty({ format: 'uuid' })
+    id: string;
+
+    @ApiProperty({ example: 'Nguyễn Văn A' })
+    fullName: string;
 }
 
 export class PosReaderInputDto {

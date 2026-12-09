@@ -43,7 +43,9 @@ export class PcBuildOrderService {
                 paymentMethod: dto.paymentMethod,
                 discount: dto.discount,
                 note: orderNoteOf(build, dto.note),
+                salesStaffId: dto.salesStaffId,
             },
+            userId,
             { assemblyFee: build.assemblyFee, pcBuildId: build.id },
         );
 

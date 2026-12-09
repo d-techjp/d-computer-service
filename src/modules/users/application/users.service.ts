@@ -133,6 +133,25 @@ export class UsersService {
         return user;
     }
 
+    /** Nhân viên đang hoạt động — danh sách chọn nhân viên bán ở màn quầy. */
+    listActiveStaff(): Promise<User[]> {
+        return this.usersRepository.findActiveStaff(RoleCode.CUSTOMER);
+    }
+
+    /**
+     * Nhân viên bán của đơn tại quầy: phải là tài khoản nhân viên còn hoạt động —
+     * không để FE gửi id khách hàng hay tài khoản đã khoá lên làm người bán.
+     */
+    async findActiveStaff(id: string): Promise<User> {
+        const user = await this.usersRepository.findById(id);
+        const isStaff =
+            !!user &&
+            user.role?.code !== (RoleCode.CUSTOMER as string) &&
+            user.status === UserStatus.ACTIVE;
+        if (!isStaff) throw new NotFoundException('Không tìm thấy nhân viên bán');
+        return user;
+    }
+
     /**
      * Khách mua tại quầy có số điện thoại: dùng lại tài khoản khách trùng số, chưa
      * có thì tạo mới. Tài khoản tạo ở đây mang mật khẩu ngẫu nhiên không ai biết —

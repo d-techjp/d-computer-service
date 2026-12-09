@@ -5,7 +5,7 @@ import type { RepositoryPage } from '../../../common/interfaces/repository-page.
 import { resolveSortColumn } from '../../../common/utils/query.util';
 import { UsersRepository } from '../domain/users.repository';
 import type { QueryUserDto } from '../dto/query-user.dto';
-import { User } from '../entities/user.entity';
+import { User, UserStatus } from '../entities/user.entity';
 
 const SORTABLE_COLUMNS = [
     'createdAt',
@@ -126,6 +126,16 @@ export class TypeOrmUsersRepository extends UsersRepository {
             .andWhere(`${PHONE_DIGITS} = :digits`, { digits })
             .orderBy('user.createdAt', 'ASC')
             .getOne();
+    }
+
+    findActiveStaff(customerRoleCode: string): Promise<User[]> {
+        return this.repo
+            .createQueryBuilder('user')
+            .leftJoinAndSelect('user.role', 'role')
+            .where('role.code <> :customerRoleCode', { customerRoleCode })
+            .andWhere('user.status = :status', { status: UserStatus.ACTIVE })
+            .orderBy('user.fullName', 'ASC')
+            .getMany();
     }
 
     private phoneQuery(roleCode: string) {

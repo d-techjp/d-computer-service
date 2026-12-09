@@ -2,11 +2,13 @@ import { Body, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } fr
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import { LogActivity } from '../../../common/decorators/activity-log.decorator';
 import { AdminController } from '../../../common/decorators/admin-controller.decorator';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../../common/decorators/require-permissions.decorator';
 import { PermissionCode } from '../../../common/enums/permission.enum';
 import { ActivityAction } from '../../activity-logs/enums/activity-action.enum';
 import { Order } from '../../orders/entities/order.entity';
 import { PosShopService } from '../application/pos-shop.service';
+import { PosStaffService } from '../application/pos-staff.service';
 import { PosTerminalService } from '../application/pos-terminal.service';
 import {
     CancelPosOrderDto,
@@ -17,6 +19,7 @@ import {
     PosReaderInputDto,
     PosReadersDto,
     PosShopDto,
+    PosStaffDto,
     SimulatePosTapDto,
 } from './dto/pos.dto';
 
@@ -27,6 +30,7 @@ export class AdminPosController {
     constructor(
         private readonly posService: PosTerminalService,
         private readonly posShopService: PosShopService,
+        private readonly posStaffService: PosStaffService,
     ) {}
 
     @Get('shop')
@@ -37,6 +41,16 @@ export class AdminPosController {
     })
     shop(): Promise<PosShopDto> {
         return this.posShopService.get();
+    }
+
+    @Get('staff')
+    @ApiOkResponse({ type: [PosStaffDto] })
+    @ApiOperation({
+        summary: 'Nhân viên đang hoạt động — chọn nhân viên bán khi lên đơn',
+        description: 'Mọi tài khoản không phải khách hàng, trạng thái active, xếp theo tên.',
+    })
+    staff(): Promise<PosStaffDto[]> {
+        return this.posStaffService.list();
     }
 
     @Get('readers')
@@ -65,8 +79,8 @@ export class AdminPosController {
             'Đơn `in_store` + `awaiting_payment`, CHƯA trừ kho. Gọi tiếp ' +
             '`POST /admin/pos/orders/:id/collect` để đẩy số tiền xuống máy POS.',
     })
-    createOrder(@Body() dto: CreatePosOrderDto): Promise<Order> {
-        return this.posService.createOrder(dto);
+    createOrder(@Body() dto: CreatePosOrderDto, @CurrentUser('id') userId: string): Promise<Order> {
+        return this.posService.createOrder(dto, userId);
     }
 
     @Post('orders/:id/collect')

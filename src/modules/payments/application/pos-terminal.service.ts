@@ -19,6 +19,7 @@ import type {
     PosReadersDto,
 } from '../admin/dto/pos.dto';
 import { StripeGateway } from '../infrastructure/stripe.gateway';
+import { PosStaffService } from './pos-staff.service';
 
 const CURRENCY = 'jpy';
 /** Đánh dấu PaymentIntent của máy POS — webhook dựa vào đây để không đụng PI của Checkout. */
@@ -51,6 +52,7 @@ export class PosTerminalService {
         private readonly stripe: StripeGateway,
         private readonly ordersService: OrdersService,
         private readonly usersService: UsersService,
+        private readonly staff: PosStaffService,
         configService: ConfigService,
     ) {
         this.defaultReaderId = configService.get<string>('stripe.terminalReaderId', '');
@@ -90,6 +92,7 @@ export class PosTerminalService {
      */
     async createOrder(
         dto: CreatePosOrderDto,
+        actorId: string,
         extra: { assemblyFee?: number; pcBuildId?: string } = {},
     ): Promise<Order> {
         const paymentMethod = dto.paymentMethod ?? PaymentMethod.STRIPE_TERMINAL;
@@ -97,6 +100,7 @@ export class PosTerminalService {
         // Chưa cấu hình Stripe thì không thu được tiền — chặn trước khi sinh đơn rác
         if (viaTerminal) this.stripe.assertConfigured();
         const customerId = await this.resolveCustomerId(dto);
+        const salesStaff = await this.staff.resolve(dto.salesStaffId, actorId);
         return this.ordersService.create(
             {
                 items: dto.items,
@@ -117,6 +121,7 @@ export class PosTerminalService {
                 awaitingPayment: viaTerminal,
                 channel: OrderChannel.IN_STORE,
                 pcBuildId: extra.pcBuildId,
+                salesStaff,
             },
         );
     }

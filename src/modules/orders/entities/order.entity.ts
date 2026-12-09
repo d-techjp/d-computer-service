@@ -155,6 +155,22 @@ export class Order extends SoftDeletableEntity {
     @Column({ type: 'uuid', nullable: true })
     pcBuildId: string | null;
 
+    @ApiPropertyOptional({
+        format: 'uuid',
+        nullable: true,
+        description: 'Nhân viên bán (đơn tại quầy). null với đơn online / đơn cũ',
+    })
+    @Column({ type: 'uuid', nullable: true })
+    salesStaffId: string | null;
+
+    @ApiPropertyOptional({
+        example: 'Nguyễn Văn A',
+        nullable: true,
+        description: 'Tên nhân viên bán chụp lúc lên đơn — in lên 請求書 / bill',
+    })
+    @Column({ type: 'varchar', length: 150, nullable: true })
+    salesStaffName: string | null;
+
     @ApiProperty({ type: () => [OrderItem] })
     @OneToMany(() => OrderItem, (item) => item.order, { cascade: ['insert'], eager: true })
     items: OrderItem[];

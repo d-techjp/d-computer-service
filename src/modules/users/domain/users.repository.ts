@@ -49,4 +49,10 @@ export abstract class UsersRepository {
 
     /** Khớp CHÍNH XÁC dãy số điện thoại (sau khi bỏ ký tự không phải số). */
     abstract findByPhoneDigits(digits: string, roleCode: string): Promise<User | null>;
+
+    /**
+     * Tài khoản nhân viên đang hoạt động (mọi role trừ `customerRoleCode`), xếp
+     * theo tên — chọn nhân viên bán ở màn quầy.
+     */
+    abstract findActiveStaff(customerRoleCode: string): Promise<User[]>;
 }

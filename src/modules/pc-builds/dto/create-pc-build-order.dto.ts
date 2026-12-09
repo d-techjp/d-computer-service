@@ -1,6 +1,15 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsEmail, IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import {
+    IsEmail,
+    IsIn,
+    IsInt,
+    IsOptional,
+    IsString,
+    IsUUID,
+    MaxLength,
+    Min,
+} from 'class-validator';
 import { toTrimmed } from '../../../common/transformers/transform.helpers';
 import { IN_STORE_PAYMENT_METHODS, PaymentMethod } from '../../orders/enums/order.enum';
 
@@ -40,4 +49,13 @@ export class CreatePcBuildOrderDto {
     @MaxLength(300)
     @IsOptional()
     note?: string;
+
+    @ApiPropertyOptional({
+        format: 'uuid',
+        description:
+            'Nhân viên bán (từ `GET /admin/pos/staff`). Bỏ trống = tài khoản đang đăng nhập',
+    })
+    @IsUUID()
+    @IsOptional()
+    salesStaffId?: string;
 }

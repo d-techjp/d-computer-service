@@ -97,7 +97,13 @@ export class OrdersService {
         dto: CreateOrderDto,
         userId: string | null,
         pricing: OrderPricing = { discount: 0, shippingFee: 0 },
-        options: { awaitingPayment?: boolean; channel?: OrderChannel; pcBuildId?: string } = {},
+        options: {
+            awaitingPayment?: boolean;
+            channel?: OrderChannel;
+            pcBuildId?: string;
+            /** Nhân viên bán của đơn tại quầy — bên gọi đã kiểm tra là nhân viên */
+            salesStaff?: { id: string; name: string };
+        } = {},
     ): Promise<Order> {
         const awaitingPayment = options.awaitingPayment ?? false;
         const channel = options.channel ?? OrderChannel.ONLINE;
@@ -297,6 +303,8 @@ export class OrdersService {
                         customerEmail: dto.customerEmail ?? null,
                         locale: dto.locale ?? DEFAULT_ORDER_LOCALE,
                         pcBuildId: options.pcBuildId ?? null,
+                        salesStaffId: options.salesStaff?.id ?? null,
+                        salesStaffName: options.salesStaff?.name ?? null,
                         items: parentItems,
                     }),
                 );

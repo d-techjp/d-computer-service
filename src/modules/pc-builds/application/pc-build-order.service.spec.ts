@@ -70,7 +70,19 @@ describe('PcBuildOrderService', () => {
                 ],
                 note: 'Build PC DC-20261206-0001 — Gaming i5',
             }),
+            'staff-1',
             { assemblyFee: 5000, pcBuildId: 'build-1' },
+        );
+    });
+
+    it('chuyển nhân viên bán đã chọn; người tạo đơn vẫn là tài khoản đăng nhập', async () => {
+        const { service, pos } = setup(makeBuild());
+        await service.createOrder('build-1', { salesStaffId: 'staff-2' }, 'staff-1');
+
+        expect(pos.createOrder).toHaveBeenCalledWith(
+            expect.objectContaining({ salesStaffId: 'staff-2' }),
+            'staff-1',
+            expect.anything(),
         );
     });
 
