@@ -2,8 +2,10 @@ import { Module } from '@nestjs/common';
 import { CartModule } from '../cart/cart.module';
 import { OrdersModule } from '../orders/orders.module';
 import { PaymentSettingsModule } from '../payment-settings/payment-settings.module';
+import { SiteSettingsModule } from '../site-settings/site-settings.module';
 import { UsersModule } from '../users/users.module';
 import { AdminPosController } from './admin/admin-pos.controller';
+import { PosShopService } from './application/pos-shop.service';
 import { PosTerminalService } from './application/pos-terminal.service';
 import { StripeCheckoutService } from './application/stripe-checkout.service';
 import { ClientStripeCheckoutController } from './client/client-stripe-checkout.controller';
@@ -22,9 +24,9 @@ import { StripeWebhookController } from './stripe-webhook.controller';
  * dựng link từ `order.stripePaymentIntentId`.
  */
 @Module({
-    imports: [OrdersModule, CartModule, UsersModule, PaymentSettingsModule],
+    imports: [OrdersModule, CartModule, UsersModule, PaymentSettingsModule, SiteSettingsModule],
     controllers: [ClientStripeCheckoutController, StripeWebhookController, AdminPosController],
-    providers: [StripeGateway, StripeCheckoutService, PosTerminalService],
+    providers: [StripeGateway, StripeCheckoutService, PosTerminalService, PosShopService],
     // Build PC lên đơn tại quầy qua đúng luồng POS (khách theo SĐT, máy POS)
     exports: [PosTerminalService],
 })

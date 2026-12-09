@@ -6,6 +6,7 @@ import { RequirePermissions } from '../../../common/decorators/require-permissio
 import { PermissionCode } from '../../../common/enums/permission.enum';
 import { ActivityAction } from '../../activity-logs/enums/activity-action.enum';
 import { Order } from '../../orders/entities/order.entity';
+import { PosShopService } from '../application/pos-shop.service';
 import { PosTerminalService } from '../application/pos-terminal.service';
 import {
     CancelPosOrderDto,
@@ -15,6 +16,7 @@ import {
     PosPaymentStatusDto,
     PosReaderInputDto,
     PosReadersDto,
+    PosShopDto,
     SimulatePosTapDto,
 } from './dto/pos.dto';
 
@@ -22,7 +24,20 @@ import {
 @AdminController('pos', 'POS')
 @RequirePermissions(PermissionCode.ORDERS_MANAGE)
 export class AdminPosController {
-    constructor(private readonly posService: PosTerminalService) {}
+    constructor(
+        private readonly posService: PosTerminalService,
+        private readonly posShopService: PosShopService,
+    ) {}
+
+    @Get('shop')
+    @ApiOkResponse({ type: PosShopDto })
+    @ApiOperation({
+        summary: 'Thông tin cửa hàng để in 請求書 từ giỏ tại quầy',
+        description: 'Dùng khi in giấy đề nghị thanh toán trước khi lên đơn.',
+    })
+    shop(): Promise<PosShopDto> {
+        return this.posShopService.get();
+    }
 
     @Get('readers')
     @ApiOkResponse({ type: PosReadersDto })

@@ -164,6 +164,23 @@ export class PosReaderDto {
     simulated: boolean;
 }
 
+export class PosShopDto {
+    @ApiProperty({ example: 'D-TECH' })
+    name: string;
+
+    @ApiProperty({ example: '080-6473-2260' })
+    phone: string;
+
+    @ApiProperty({ example: '' })
+    hotline: string;
+
+    @ApiProperty({ example: '大阪市西成区玉出東1丁目3番16号ドエル1番館 103' })
+    address: string;
+
+    @ApiPropertyOptional({ nullable: true, example: 'T1234567890123' })
+    invoiceRegistrationNumber: string | null;
+}
+
 export class PosReadersDto {
     @ApiProperty({ type: [PosReaderDto] })
     readers: PosReaderDto[];
