@@ -168,8 +168,12 @@ export class ProductsService {
             product.brand = null;
         }
 
+        const statusChanged = rest.status !== undefined && rest.status !== product.status;
         Object.assign(product, rest);
         await this.productsRepository.save(product);
+        // Bật bán lại (draft -> active) một sản phẩm đang hết kho: đồng bộ ngay về
+        // `out_of_stock` thay vì đứng ở `active` tới lần đổi tồn kho kế tiếp.
+        if (statusChanged) await this.productsRepository.refreshAggregates(id);
         return this.findOne(id);
     }
 
