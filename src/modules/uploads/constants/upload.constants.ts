@@ -3,6 +3,8 @@ export enum UploadFolder {
     ARTICLES = 'articles',
     TIKTOK = 'tiktok',
     SITE_SETTINGS = 'site-settings',
+    /** Ảnh chèn trong nội dung trang tĩnh (hướng dẫn mua hàng, thanh toán…) */
+    PAGES = 'pages',
 }
 
 /** SVG cố tình không nằm trong allowlist — có thể nhúng script, rủi ro XSS khi hiển thị trực tiếp. */

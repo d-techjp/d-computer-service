@@ -5,7 +5,7 @@ import { UploadFolder } from '../constants/upload.constants';
 export class UploadImageQueryDto {
     @ApiProperty({
         enum: UploadFolder,
-        description: 'Ảnh dùng cho sản phẩm, bài viết hay video TikTok',
+        description: 'Ảnh dùng cho sản phẩm, bài viết, video TikTok, cài đặt site hay trang tĩnh',
     })
     @IsEnum(UploadFolder)
     folder: UploadFolder;
