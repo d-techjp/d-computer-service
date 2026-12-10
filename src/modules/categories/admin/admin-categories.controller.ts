@@ -37,6 +37,13 @@ export class AdminCategoriesController {
     }
 
     @Get('tree')
+    // Chỉ đọc tên danh mục: màn kho / in tem (nhân viên chỉ có `inventory.manage`) cần
+    // cây này để lọc hàng theo danh mục. Ghi/sửa danh mục vẫn giữ quyền riêng ở class.
+    @RequirePermissions(
+        PermissionCode.PRODUCT_CATEGORY_MANAGE,
+        PermissionCode.PRODUCT_MANAGE,
+        PermissionCode.INVENTORY_MANAGE,
+    )
     @ApiOperation({ summary: 'Cây danh mục nhiều cấp' })
     @ApiQuery({ name: 'onlyActive', required: false, type: Boolean })
     findTree(

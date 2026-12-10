@@ -21,6 +21,10 @@ export interface VariantStockRow {
     lowStockThreshold: number;
     isLowStock: boolean;
     trackInventory: boolean;
+    /** Giá bán (đã gồm thuế) — màn in tem lấy luôn ở đây, khỏi tra lại từng SKU. */
+    price: number;
+    /** Variant đang bật VÀ sản phẩm cha đang `active` — cùng nghĩa với quét mã ở POS. */
+    sellable: boolean;
     /** Tổng số lượng đã nhập (SUM quantity của các dòng `type = in`) từ trước tới nay. */
     totalReceived: number;
     /** Tổng số đã bán — tái dùng `ProductVariant.soldCount` có sẵn. */
@@ -58,8 +62,13 @@ export interface InventoryUnitOfWork {
 }
 
 export abstract class InventoryRepository {
+    /**
+     * `options.categoryIds` là nhánh danh mục đã được service mở rộng sẵn từ
+     * `criteria.categoryId` (repository không tự đi cây danh mục).
+     */
     abstract searchStock(
         criteria: QueryInventoryStockDto,
+        options?: { categoryIds?: string[] },
     ): Promise<RepositoryPage<VariantStockRow>>;
 
     abstract searchTransactions(

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CategoriesModule } from '../categories/categories.module';
 import { ProductVariant } from '../products/entities/product-variant.entity';
 import { AdminInventoryStockController } from './admin-inventory-stock.controller';
 import { AdminInventoryTransactionsController } from './admin-inventory-transactions.controller';
@@ -12,7 +13,8 @@ import { TypeOrmInventoryRepository } from './infrastructure/typeorm-inventory.r
     // ProductVariant được forFeature lại ở đây (đã forFeature ở ProductsModule)
     // thay vì import ProductsModule — tránh vòng lặp module với chiều
     // `products -> inventory` (ProductVariantsService.adjustStock ghi sổ qua đây).
-    imports: [TypeOrmModule.forFeature([InventoryTransaction, ProductVariant])],
+    // CategoriesModule không import module nào khác nên không tạo vòng lặp.
+    imports: [TypeOrmModule.forFeature([InventoryTransaction, ProductVariant]), CategoriesModule],
     controllers: [AdminInventoryStockController, AdminInventoryTransactionsController],
     providers: [
         InventoryService,

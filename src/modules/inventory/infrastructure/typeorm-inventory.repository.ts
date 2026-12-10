@@ -5,6 +5,7 @@ import type { RepositoryPage } from '../../../common/interfaces/repository-page.
 import { resolveSortColumn } from '../../../common/utils/query.util';
 import { refreshProductAggregates } from '../../products/infrastructure/product-aggregates';
 import { ProductVariant } from '../../products/entities/product-variant.entity';
+import { ProductStatus } from '../../products/entities/product.entity';
 import {
     InventoryRepository,
     type InventoryUnitOfWork,
@@ -31,11 +32,20 @@ export class TypeOrmInventoryRepository extends InventoryRepository {
         super();
     }
 
-    async searchStock(criteria: QueryInventoryStockDto): Promise<RepositoryPage<VariantStockRow>> {
+    async searchStock(
+        criteria: QueryInventoryStockDto,
+        options?: { categoryIds?: string[] },
+    ): Promise<RepositoryPage<VariantStockRow>> {
         const qb = this.variantRepo
             .createQueryBuilder('variant')
             .innerJoin('variant.product', 'product')
-            .addSelect(['product.id', 'product.name', 'product.thumbnail']);
+            .addSelect(['product.id', 'product.name', 'product.thumbnail', 'product.status']);
+
+        if (options?.categoryIds) {
+            qb.andWhere('product.categoryId IN (:...categoryIds)', {
+                categoryIds: options.categoryIds,
+            });
+        }
 
         if (criteria.search) {
             qb.andWhere(
@@ -89,6 +99,8 @@ export class TypeOrmInventoryRepository extends InventoryRepository {
             lowStockThreshold: variant.lowStockThreshold,
             isLowStock: variant.stock <= variant.lowStockThreshold,
             trackInventory: variant.trackInventory,
+            price: variant.price,
+            sellable: variant.isActive && variant.product.status === ProductStatus.ACTIVE,
             totalReceived: receivedByVariantId.get(variant.id) ?? 0,
             totalSold: variant.soldCount,
         }));

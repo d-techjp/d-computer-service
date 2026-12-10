@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PaginatedResult } from '../../../common/dto/paginated-result.dto';
+import { CategoriesService } from '../../categories/application/categories.service';
 import {
     BundleInventoryPolicy,
     ProductVariant,
@@ -18,12 +19,19 @@ import { InventoryReferenceType, InventoryTransactionType } from '../enums/inven
 
 @Injectable()
 export class InventoryService {
-    constructor(private readonly inventoryRepository: InventoryRepository) {}
+    constructor(
+        private readonly inventoryRepository: InventoryRepository,
+        private readonly categoriesService: CategoriesService,
+    ) {}
 
     async getStockOverview(
         query: QueryInventoryStockDto,
     ): Promise<PaginatedResult<VariantStockRow>> {
-        const page = await this.inventoryRepository.searchStock(query);
+        // Chọn danh mục cha thì phải ra cả hàng nằm ở danh mục con (vd. "Linh kiện" → RAM, SSD)
+        const categoryIds = query.categoryId
+            ? await this.categoriesService.collectSubtreeIds(query.categoryId)
+            : undefined;
+        const page = await this.inventoryRepository.searchStock(query, { categoryIds });
         return new PaginatedResult(page.items, page.total, query.page, query.limit);
     }
 

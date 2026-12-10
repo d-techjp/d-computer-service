@@ -19,8 +19,8 @@ export class AdminInventoryStockController {
         summary: 'Tồn kho theo biến thể',
         description:
             'Tìm theo tên sản phẩm/SKU/tên biến thể qua `search`; lọc theo khoảng tồn kho qua ' +
-            '`minStock`/`maxStock`. Mỗi dòng gồm tồn hiện tại, ngưỡng cảnh báo, tổng đã nhập và ' +
-            'tổng đã bán từ trước tới nay.',
+            '`minStock`/`maxStock`, theo danh mục (gồm danh mục con) qua `categoryId`. Mỗi dòng ' +
+            'gồm tồn hiện tại, giá bán, ngưỡng cảnh báo, tổng đã nhập và tổng đã bán.',
     })
     findAll(@Query() query: QueryInventoryStockDto): Promise<PaginatedResult<VariantStockRow>> {
         return this.inventoryService.getStockOverview(query);
