@@ -35,6 +35,7 @@ export class PcBuildOrderService {
                 customerId: build.customerId ?? undefined,
                 customerName: build.customerName || undefined,
                 customerPhone: build.customerPhone || undefined,
+                customerAddress: build.customerAddress || undefined,
                 customerEmail: dto.customerEmail,
                 items: (build.items ?? []).map((item) => ({
                     variantId: item.variantId as string,

@@ -27,8 +27,9 @@ import {
 const READER_ID = /^tmr_[A-Za-z0-9]+$/;
 
 /**
- * Nhân viên lên đơn tại quầy. Không có địa chỉ giao hàng — khách nhận hàng ngay.
- * Thông tin khách đều không bắt buộc; có email thì gửi biên nhận.
+ * Nhân viên lên đơn tại quầy. Không giao hàng — khách nhận hàng ngay; địa chỉ chỉ
+ * để in lên 請求書. Thông tin khách đều không bắt buộc (khách vãng lai vẫn nhập được
+ * tên + địa chỉ); có email thì gửi biên nhận.
  *
  * Gắn đơn vào tài khoản khách: `customerId` (chọn từ gợi ý) thắng; không có thì
  * theo `customerPhone` — trùng số thì dùng khách cũ, chưa có thì tạo khách mới.
@@ -74,6 +75,16 @@ export class CreatePosOrderDto {
     @MaxLength(20)
     @IsOptional()
     customerPhone?: string;
+
+    @ApiPropertyOptional({
+        example: '〒557-0045 大阪市西成区玉出西2-1-1',
+        description: 'Địa chỉ in lên 請求書 (ご請求先), lưu vào địa chỉ của đơn',
+    })
+    @Transform(toTrimmed)
+    @IsString()
+    @MaxLength(255)
+    @IsOptional()
+    customerAddress?: string;
 
     @ApiPropertyOptional({ example: 'khach@example.com', description: 'Có thì gửi biên nhận' })
     @Transform(toTrimmed)

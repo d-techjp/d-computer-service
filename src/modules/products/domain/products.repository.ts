@@ -25,6 +25,22 @@ export interface ProductSearchOptions {
      * không bị ảnh hưởng bởi bộ lọc này.
      */
     excludedCategoryIds?: string[];
+
+    /**
+     * Chỉ lấy trong các sản phẩm này — kết quả lọc refinement (hãng / thuộc tính /
+     * khoảng giá) đã tính ở tầng trên. Mảng rỗng = không có sản phẩm nào khớp.
+     */
+    productIds?: string[];
+}
+
+/** Một dòng mỗi sản phẩm, đủ dữ liệu để đếm facet storefront */
+export interface ProductFacetCandidate {
+    id: string;
+    brandId: string | null;
+    brandName: string | null;
+    brandSlug: string | null;
+    /** Giá "từ" hiện trên thẻ; null = 取り寄せ品 chưa nhập giá */
+    price: number | null;
 }
 
 export abstract class ProductsRepository {
@@ -36,6 +52,16 @@ export abstract class ProductsRepository {
         criteria: QueryProductDto,
         options?: ProductSearchOptions,
     ): Promise<RepositoryPage<Product>>;
+
+    /**
+     * Ứng viên đếm facet: đúng bộ lọc của `search` (từ khoá, danh mục, tồn kho, trạng
+     * thái…), không phân trang. Phía gọi KHÔNG truyền hãng / khoảng giá vào `criteria`
+     * — hai nhóm đó do facet tự lọc và đếm.
+     */
+    abstract findFacetCandidates(
+        criteria: QueryProductDto,
+        options?: ProductSearchOptions,
+    ): Promise<ProductFacetCandidate[]>;
 
     /** `statuses`: bỏ trống = tìm mọi trạng thái; truyền vào = ngoài tập đó coi như không tồn tại. */
     abstract findById(id: string, statuses?: ProductStatus[]): Promise<Product | null>;

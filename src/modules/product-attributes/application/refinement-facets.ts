@@ -1,3 +1,5 @@
+import { inPriceRange, type PriceRange } from './price-ranges';
+
 /**
  * Lõi "refinement search" (theo cách SFCC làm), viết thuần để test được và để
  * storefront dùng lại sau này:
@@ -6,6 +8,7 @@
  *   - Số đếm của một nhóm tính theo mọi bộ lọc TRỪ chính nhóm đó, nên tích "AMD"
  *     thì "Intel" vẫn hiện số thật thay vì về 0 — người dùng biết tích thêm sẽ ra gì.
  * Đếm theo SẢN PHẨM (không theo biến thể), giống con số trên các trang mẫu.
+ * Khoảng giá là một nhóm như mọi nhóm khác (storefront dùng; Build PC không truyền).
  */
 
 /** Một sản phẩm ứng viên: hãng + toàn bộ value id thuộc tính nó mang */
@@ -13,12 +16,15 @@ export interface RefinableItem {
     id: string;
     brandId: string | null;
     valueIds: string[];
+    /** Giá để xếp vào khoảng giá; null/bỏ trống = không có giá để so (取り寄せ品 chưa nhập giá) */
+    price?: number | null;
 }
 
 export interface RefinementSelection {
     brandIds: string[];
     /** Các value id đã tích, chưa gom nhóm — gom theo `valueAttribute` bên dưới */
     valueIds: string[];
+    priceRanges?: PriceRange[];
 }
 
 export interface RefinementResult {
@@ -26,11 +32,15 @@ export interface RefinementResult {
     matchedIds: string[];
     brandCounts: Map<string, number>;
     valueCounts: Map<string, number>;
+    /** Số sản phẩm của từng khoảng trong `priceBuckets`, cùng thứ tự */
+    priceCounts: number[];
 }
 
 /** Nhóm bộ lọc: hãng, hoặc một thuộc tính (theo attribute id) */
 type GroupKey = string;
 const BRAND_GROUP: GroupKey = '__brand__';
+const PRICE_GROUP: GroupKey = '__price__';
+type Matcher = (item: RefinableItem) => boolean;
 
 /**
  * Gom lựa chọn thành nhóm. Value id không có trong `valueAttribute` (vừa bị xoá
@@ -40,32 +50,35 @@ const BRAND_GROUP: GroupKey = '__brand__';
 function groupSelection(
     selection: RefinementSelection,
     valueAttribute: ReadonlyMap<string, string>,
-): Map<GroupKey, Set<string>> {
-    const groups = new Map<GroupKey, Set<string>>();
-    if (selection.brandIds.length > 0) groups.set(BRAND_GROUP, new Set(selection.brandIds));
+): Map<GroupKey, Matcher> {
+    const groups = new Map<GroupKey, Matcher>();
+    if (selection.brandIds.length > 0) {
+        const brands = new Set(selection.brandIds);
+        groups.set(BRAND_GROUP, (item) => item.brandId !== null && brands.has(item.brandId));
+    }
+    const ranges = selection.priceRanges ?? [];
+    if (ranges.length > 0) {
+        groups.set(PRICE_GROUP, (item) => ranges.some((range) => inPriceRange(item.price, range)));
+    }
+
+    const valuesByAttribute = new Map<string, Set<string>>();
     for (const valueId of selection.valueIds) {
         const attributeId = valueAttribute.get(valueId);
         if (!attributeId) continue;
-        const group = groups.get(attributeId) ?? new Set<string>();
-        group.add(valueId);
-        groups.set(attributeId, group);
+        const allowed = valuesByAttribute.get(attributeId) ?? new Set<string>();
+        allowed.add(valueId);
+        valuesByAttribute.set(attributeId, allowed);
+    }
+    for (const [attributeId, allowed] of valuesByAttribute) {
+        groups.set(attributeId, (item) => item.valueIds.some((valueId) => allowed.has(valueId)));
     }
     return groups;
 }
 
-function matchesGroup(item: RefinableItem, key: GroupKey, allowed: Set<string>): boolean {
-    if (key === BRAND_GROUP) return item.brandId !== null && allowed.has(item.brandId);
-    return item.valueIds.some((valueId) => allowed.has(valueId));
-}
-
 /** Khớp mọi nhóm, trừ nhóm `skip` (dùng khi đếm cho chính nhóm đó) */
-function matchesAll(
-    item: RefinableItem,
-    groups: Map<GroupKey, Set<string>>,
-    skip?: GroupKey,
-): boolean {
-    for (const [key, allowed] of groups) {
-        if (key !== skip && !matchesGroup(item, key, allowed)) return false;
+function matchesAll(item: RefinableItem, groups: Map<GroupKey, Matcher>, skip?: GroupKey): boolean {
+    for (const [key, matches] of groups) {
+        if (key !== skip && !matches(item)) return false;
     }
     return true;
 }
@@ -82,10 +95,12 @@ export function computeRefinements(
     items: readonly RefinableItem[],
     selection: RefinementSelection,
     valueAttribute: ReadonlyMap<string, string>,
+    priceBuckets: readonly PriceRange[] = [],
 ): RefinementResult {
     const groups = groupSelection(selection, valueAttribute);
     const brandCounts = new Map<string, number>();
     const valueCounts = new Map<string, number>();
+    const priceCounts = priceBuckets.map(() => 0);
     const matchedIds: string[] = [];
 
     for (const item of items) {
@@ -99,6 +114,11 @@ export function computeRefinements(
                 increment(valueCounts, valueId);
             }
         }
+        if (priceBuckets.length > 0 && matchesAll(item, groups, PRICE_GROUP)) {
+            // Các khoảng không chồng nhau nên mỗi sản phẩm chỉ vào đúng một khoảng
+            const bucket = priceBuckets.findIndex((range) => inPriceRange(item.price, range));
+            if (bucket >= 0) priceCounts[bucket] += 1;
+        }
     }
-    return { matchedIds, brandCounts, valueCounts };
+    return { matchedIds, brandCounts, valueCounts, priceCounts };
 }

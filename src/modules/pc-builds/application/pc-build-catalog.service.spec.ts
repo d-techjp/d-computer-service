@@ -39,6 +39,7 @@ describe('buildFacets', () => {
             refinements,
             {
                 matchedIds: ['p1', 'p2'],
+                priceCounts: [],
                 brandCounts: new Map([
                     ['intel', 1],
                     ['amd', 1],
@@ -60,7 +61,7 @@ describe('buildFacets', () => {
         const facets = buildFacets(
             candidates,
             refinements,
-            { matchedIds: [], brandCounts: new Map(), valueCounts: new Map() },
+            { matchedIds: [], brandCounts: new Map(), valueCounts: new Map(), priceCounts: [] },
             { brandIds: ['intel'], valueIds: ['s1851'] },
         );
 

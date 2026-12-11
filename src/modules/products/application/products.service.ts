@@ -6,7 +6,11 @@ import { CategoriesService } from '../../categories/application/categories.servi
 import { UploadFolder } from '../../uploads/constants/upload.constants';
 import { UploadsService } from '../../uploads/uploads.service';
 import { ProductDescriptionsRepository } from '../domain/product-descriptions.repository';
-import { ProductsRepository } from '../domain/products.repository';
+import {
+    type ProductFacetCandidate,
+    type ProductSearchOptions,
+    ProductsRepository,
+} from '../domain/products.repository';
 import type { CreateProductDto } from '../dto/create-product.dto';
 import type { ProductSpecificationDto } from '../dto/product-specification.dto';
 import type { QueryProductDto } from '../dto/query-product.dto';
@@ -85,7 +89,26 @@ export class ProductsService {
     async findAll(
         query: QueryProductDto,
         statuses?: ProductStatus[],
+        productIds?: string[],
     ): Promise<PaginatedResult<Product>> {
+        const options = await this.resolveSearchOptions(query, statuses);
+        const page = await this.productsRepository.search(query, { ...options, productIds });
+        return new PaginatedResult(page.items, page.total, query.page, query.limit);
+    }
+
+    /** Ứng viên đếm facet storefront — cùng phạm vi danh mục / trạng thái với `findAll` */
+    async findFacetCandidates(
+        query: QueryProductDto,
+        statuses?: ProductStatus[],
+    ): Promise<ProductFacetCandidate[]> {
+        const options = await this.resolveSearchOptions(query, statuses);
+        return this.productsRepository.findFacetCandidates(query, options);
+    }
+
+    private async resolveSearchOptions(
+        query: QueryProductDto,
+        statuses?: ProductStatus[],
+    ): Promise<ProductSearchOptions> {
         // Resolve cây danh mục ở tầng service (nghiệp vụ) — repository chỉ lọc theo id phẳng
         // `categoryIds` (admin tick nhiều danh mục) đã là danh sách phẳng, dùng nguyên vẹn.
         let categoryIds = query.categoryIds?.length ? query.categoryIds : undefined;
@@ -98,12 +121,7 @@ export class ProductsService {
             ? [...(await this.categoriesService.collectHiddenCategoryIds())]
             : undefined;
 
-        const page = await this.productsRepository.search(query, {
-            categoryIds,
-            statuses,
-            excludedCategoryIds,
-        });
-        return new PaginatedResult(page.items, page.total, query.page, query.limit);
+        return { categoryIds, statuses, excludedCategoryIds };
     }
 
     async findOne(id: string, statuses?: ProductStatus[]): Promise<Product> {

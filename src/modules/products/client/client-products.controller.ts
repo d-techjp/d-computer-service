@@ -10,6 +10,7 @@ import { ProductVariant } from '../entities/product-variant.entity';
 import { Product } from '../entities/product.entity';
 import { ClientProductsService } from './client-products.service';
 import { ClientQueryProductDto } from './dto/client-query-product.dto';
+import { ProductFacetsDto } from './dto/product-facets.dto';
 
 @ApiTags('Products')
 @Public()
@@ -30,6 +31,17 @@ export class ClientProductsController {
     })
     findAll(@Query() query: ClientQueryProductDto): Promise<PaginatedResult<Product>> {
         return this.productsService.findAll(query);
+    }
+
+    @Get('facets')
+    @ApiOperation({
+        summary: 'Bộ lọc (refinement) kèm số sản phẩm: hãng, thuộc tính của danh mục, khoảng giá',
+        description:
+            'Nhận đúng các tham số lọc của `GET /products` (phân trang / sắp xếp bị bỏ qua). ' +
+            'Số đếm của một nhóm tính theo mọi bộ lọc TRỪ chính nhóm đó.',
+    })
+    findFacets(@Query() query: ClientQueryProductDto): Promise<ProductFacetsDto> {
+        return this.productsService.findFacets(query);
     }
 
     @Get('slug/:slug')

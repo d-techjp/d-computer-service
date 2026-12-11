@@ -1,8 +1,21 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsIn, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import {
+    ArrayMaxSize,
+    IsArray,
+    IsBoolean,
+    IsEnum,
+    IsIn,
+    IsNumber,
+    IsOptional,
+    IsString,
+    IsUUID,
+    Matches,
+    Min,
+} from 'class-validator';
 import { PaginationQueryDto } from '../../../../common/dto/pagination-query.dto';
-import { toBoolean } from '../../../../common/transformers/transform.helpers';
+import { toBoolean, toCsvArray } from '../../../../common/transformers/transform.helpers';
+import { PRICE_RANGE_PATTERN } from '../../../product-attributes/application/price-ranges';
 import { ProductStatus, ProductType } from '../../entities/product.entity';
 import { VISIBLE_STATUSES } from '../client-visibility';
 
@@ -33,10 +46,44 @@ export class ClientQueryProductDto extends PaginationQueryDto {
     @IsOptional()
     includeSubCategories?: boolean;
 
-    @ApiPropertyOptional({ example: 'dell', description: 'Slug thương hiệu' })
-    @IsString()
+    @ApiPropertyOptional({
+        type: String,
+        example: 'dell,asus',
+        description: 'Slug thương hiệu — nhiều hãng phân tách bằng dấu phẩy (HOẶC)',
+    })
+    @Transform(toCsvArray)
+    @IsArray()
+    @IsString({ each: true })
+    @ArrayMaxSize(50)
     @IsOptional()
-    brand?: string;
+    brand?: string[];
+
+    @ApiPropertyOptional({
+        type: String,
+        description:
+            'Id giá trị thuộc tính (bộ lọc của danh mục), phân tách bằng dấu phẩy. Cùng ' +
+            'thuộc tính là HOẶC, khác thuộc tính là VÀ. Id không thuộc bộ lọc của `category` bị bỏ qua.',
+    })
+    @Transform(toCsvArray)
+    @IsArray()
+    @IsUUID(undefined, { each: true })
+    @ArrayMaxSize(100)
+    @IsOptional()
+    values?: string[];
+
+    @ApiPropertyOptional({
+        type: String,
+        example: '50000-100000,300000-',
+        description:
+            'Khoảng giá `min-max` (gồm min, không gồm max; bỏ trống max = không giới hạn), ' +
+            'nhiều khoảng phân tách bằng dấu phẩy (HOẶC). So với giá thấp nhất của sản phẩm.',
+    })
+    @Transform(toCsvArray)
+    @IsArray()
+    @Matches(PRICE_RANGE_PATTERN, { each: true })
+    @ArrayMaxSize(20)
+    @IsOptional()
+    priceRanges?: string[];
 
     @ApiPropertyOptional({ enum: VISIBLE_STATUSES })
     @IsIn(VISIBLE_STATUSES)

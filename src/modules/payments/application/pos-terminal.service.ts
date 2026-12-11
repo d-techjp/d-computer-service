@@ -108,7 +108,8 @@ export class PosTerminalService {
                 shippingAddress: {
                     fullName: dto.customerName || WALK_IN_CUSTOMER,
                     phone: dto.customerPhone ?? '',
-                    street: '',
+                    // Không giao hàng: địa chỉ chỉ để in 請求書, nên gom cả vào một dòng
+                    street: dto.customerAddress ?? '',
                     province: '',
                 },
                 customerEmail: dto.customerEmail,

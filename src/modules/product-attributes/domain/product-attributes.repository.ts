@@ -51,5 +51,11 @@ export abstract class ProductAttributesRepository {
 
     abstract findProductValueIds(productId: string): Promise<string[]>;
 
+    /**
+     * Product id -> value id nó mang, chỉ tính giá trị của các thuộc tính đã cho
+     * (bộ lọc của một danh mục). Dùng để đếm facet cho cả một danh sách sản phẩm.
+     */
+    abstract findValueIdsByAttributes(attributeIds: string[]): Promise<Map<string, string[]>>;
+
     abstract replaceProductValues(productId: string, valueIds: string[]): Promise<void>;
 }

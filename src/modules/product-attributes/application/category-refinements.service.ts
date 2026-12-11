@@ -39,6 +39,13 @@ export class CategoryRefinementsService {
         return result;
     }
 
+    /** Value id theo sản phẩm, giới hạn trong các thuộc tính là bộ lọc đang hiện */
+    productValueIds(refinements: EffectiveRefinementDto[]): Promise<Map<string, string[]>> {
+        return this.repository.findValueIdsByAttributes(
+            refinements.map(({ attribute }) => attribute.id),
+        );
+    }
+
     async setOwn(categoryId: string, attributeIds: string[]): Promise<EffectiveRefinementDto[]> {
         const chain = await this.repository.findCategoryChain(categoryId);
         if (chain.length === 0) throw new NotFoundException('Không tìm thấy danh mục');

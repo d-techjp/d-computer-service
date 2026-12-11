@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { BrandsModule } from '../brands/brands.module';
 import { CategoriesModule } from '../categories/categories.module';
 import { InventoryModule } from '../inventory/inventory.module';
+import { ProductAttributesModule } from '../product-attributes/product-attributes.module';
 import { UploadsModule } from '../uploads/uploads.module';
 import { AdminCostPriceService } from './admin/admin-cost-price.service';
 import { AdminProductsController } from './admin/admin-products.controller';
@@ -49,6 +50,8 @@ import { TypeOrmProductsRepository } from './infrastructure/typeorm-products.rep
         BrandsModule,
         UploadsModule,
         InventoryModule,
+        // Chiều ngược lại chỉ forFeature([Product]) nên không tạo vòng import
+        ProductAttributesModule,
     ],
     controllers: [
         ClientProductsController,

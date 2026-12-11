@@ -13,8 +13,8 @@ import { ProductAttribute } from './entities/product-attribute.entity';
 import { TypeOrmProductAttributesRepository } from './infrastructure/typeorm-product-attributes.repository';
 
 /**
- * Thuộc tính lọc kiểu "refinement" của SFCC. Chỉ có phía admin (bộ lọc storefront
- * là ticket riêng) nên controller để phẳng ở gốc module.
+ * Thuộc tính lọc kiểu "refinement" của SFCC. Module chỉ có controller phía admin
+ * (để phẳng ở gốc); storefront đọc bộ lọc qua `GET /products/facets` của module products.
  */
 @Module({
     // Chỉ ĐỌC products -> forFeature thay vì import ProductsModule (tránh vòng import)

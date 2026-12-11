@@ -164,6 +164,25 @@ export class TypeOrmProductAttributesRepository extends ProductAttributesReposit
         return rows.map((row) => row.attributeValueId);
     }
 
+    async findValueIdsByAttributes(attributeIds: string[]): Promise<Map<string, string[]>> {
+        const byProduct = new Map<string, string[]>();
+        if (attributeIds.length === 0) return byProduct;
+        const rows: { product_id: string; attribute_value_id: string }[] =
+            await this.assignments.query(
+                `SELECT a.product_id, a.attribute_value_id
+                 FROM product_attribute_assignments a
+                 JOIN attribute_values v ON v.id = a.attribute_value_id
+                 WHERE v.attribute_id = ANY($1::uuid[])`,
+                [attributeIds],
+            );
+        for (const row of rows) {
+            const values = byProduct.get(row.product_id) ?? [];
+            values.push(row.attribute_value_id);
+            byProduct.set(row.product_id, values);
+        }
+        return byProduct;
+    }
+
     async replaceProductValues(productId: string, valueIds: string[]): Promise<void> {
         await this.assignments.manager.transaction(async (manager) => {
             await manager.delete(ProductAttributeAssignment, { productId });

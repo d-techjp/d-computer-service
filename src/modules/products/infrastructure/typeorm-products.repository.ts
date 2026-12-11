@@ -4,7 +4,7 @@ import { In, Not, Repository, SelectQueryBuilder } from 'typeorm';
 import type { RepositoryPage } from '../../../common/interfaces/repository-page.interface';
 import { resolveSortColumn } from '../../../common/utils/query.util';
 import { PRODUCT_SORTABLE_COLUMNS } from '../domain/product-sortable-columns';
-import type { ProductSearchOptions } from '../domain/products.repository';
+import type { ProductFacetCandidate, ProductSearchOptions } from '../domain/products.repository';
 import { ProductsRepository } from '../domain/products.repository';
 import type { QueryProductDto } from '../dto/query-product.dto';
 import { Product, ProductStatus } from '../entities/product.entity';
@@ -116,6 +116,42 @@ export class TypeOrmProductsRepository extends ProductsRepository {
         return { items, total };
     }
 
+    async findFacetCandidates(
+        criteria: QueryProductDto,
+        options?: ProductSearchOptions,
+    ): Promise<ProductFacetCandidate[]> {
+        const rows = await this.buildSearchQuery(criteria, options)
+            .select('product.id', 'id')
+            .addSelect('brand.id', 'brand_id')
+            .addSelect('brand.name', 'brand_name')
+            .addSelect('brand.slug', 'brand_slug')
+            .addSelect(
+                `CASE WHEN ${PRICE_UNKNOWN_SQL} THEN NULL ELSE product.minPrice END`,
+                'price',
+            )
+            .getRawMany<{
+                id: string;
+                brand_id: string | null;
+                brand_name: string | null;
+                brand_slug: string | null;
+                price: string | null;
+            }>();
+
+        // Join biến thể mặc định là 1-1, nhưng dữ liệu cũ có thể dính 2 mặc định -> khử trùng
+        const byId = new Map<string, ProductFacetCandidate>();
+        for (const row of rows) {
+            byId.set(row.id, {
+                id: row.id,
+                brandId: row.brand_id,
+                brandName: row.brand_name,
+                brandSlug: row.brand_slug,
+                // getRawMany trả numeric dạng chuỗi
+                price: row.price === null ? null : Number(row.price),
+            });
+        }
+        return [...byId.values()];
+    }
+
     private buildSearchQuery(
         criteria: QueryProductDto,
         options?: ProductSearchOptions,
@@ -143,6 +179,11 @@ export class TypeOrmProductsRepository extends ProductsRepository {
             });
         } else if (criteria.categoryId) {
             qb.andWhere('product.categoryId = :categoryId', { categoryId: criteria.categoryId });
+        }
+
+        if (options?.productIds) {
+            if (options.productIds.length === 0) qb.andWhere('1 = 0');
+            else qb.andWhere('product.id IN (:...productIds)', { productIds: options.productIds });
         }
 
         // `categoryId IS NULL` phải lọt qua — NOT IN với cột có thể NULL sẽ loại
