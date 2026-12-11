@@ -12,7 +12,7 @@ import {
 } from 'class-validator';
 import { toBoolean, toCsvArray } from '../../../common/transformers/transform.helpers';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
-import { ProductStatus, ProductType } from '../entities/product.entity';
+import { ProductCondition, ProductStatus, ProductType } from '../entities/product.entity';
 
 export class QueryProductDto extends PaginationQueryDto {
     @ApiPropertyOptional({ enum: ProductType })
@@ -56,6 +56,11 @@ export class QueryProductDto extends PaginationQueryDto {
     @IsEnum(ProductStatus)
     @IsOptional()
     status?: ProductStatus;
+
+    @ApiPropertyOptional({ enum: ProductCondition, description: 'Lọc hàng mới / hàng cũ' })
+    @IsEnum(ProductCondition)
+    @IsOptional()
+    condition?: ProductCondition;
 
     @ApiPropertyOptional({ example: 5000000 })
     @Type(() => Number)

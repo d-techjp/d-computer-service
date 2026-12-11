@@ -23,6 +23,12 @@ export enum ProductType {
     SERVICE = 'service',
 }
 
+/** Tình trạng hàng — storefront gắn badge 中古 cho `used`. */
+export enum ProductCondition {
+    NEW = 'new',
+    USED = 'used',
+}
+
 /**
  * Một dòng thông số kỹ thuật, lưu trong `Product.specifications` dưới dạng mảng
  * JSONB. Trước đây là `Record<string, string>` — object key trong JSONB của
@@ -96,6 +102,14 @@ export class Product extends SoftDeletableEntity {
     @ApiProperty({ default: false })
     @Column({ type: 'boolean', default: false })
     isFeatured: boolean;
+
+    @ApiProperty({
+        enum: ProductCondition,
+        default: ProductCondition.NEW,
+        description: 'Hàng mới hay hàng cũ (中古) — storefront hiện badge 中古 khi là `used`',
+    })
+    @Column({ type: 'enum', enum: ProductCondition, default: ProductCondition.NEW })
+    condition: ProductCondition;
 
     @ApiProperty({
         default: false,

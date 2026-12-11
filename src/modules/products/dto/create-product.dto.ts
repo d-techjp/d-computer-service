@@ -28,7 +28,7 @@ import {
 } from '../../../common/transformers/transform.helpers';
 import { SLUG_MESSAGE, SLUG_RULE } from '../../categories/dto/create-category.dto';
 import { MAX_IMAGES_PER_REQUEST } from '../../uploads/constants/upload.constants';
-import { ProductStatus, ProductType } from '../entities/product.entity';
+import { ProductCondition, ProductStatus, ProductType } from '../entities/product.entity';
 import { CreateVariantDto } from './create-variant.dto';
 import { ProductSpecificationDto } from './product-specification.dto';
 
@@ -141,6 +141,15 @@ export class CreateProductDto {
     @IsBoolean()
     @IsOptional()
     isFeatured?: boolean;
+
+    @ApiPropertyOptional({
+        enum: ProductCondition,
+        default: ProductCondition.NEW,
+        description: 'Hàng mới hay hàng cũ (中古)',
+    })
+    @IsEnum(ProductCondition)
+    @IsOptional()
+    condition?: ProductCondition;
 
     @ApiPropertyOptional({
         default: false,

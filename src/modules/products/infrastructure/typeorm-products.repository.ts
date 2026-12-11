@@ -165,6 +165,10 @@ export class TypeOrmProductsRepository extends ProductsRepository {
         if (criteria.brandId)
             qb.andWhere('product.brandId = :brandId', { brandId: criteria.brandId });
         if (criteria.status) qb.andWhere('product.status = :status', { status: criteria.status });
+        // Lọc hàng mới / hàng cũ (DT-17)
+        if (criteria.condition) {
+            qb.andWhere('product.condition = :condition', { condition: criteria.condition });
+        }
         if (criteria.productType) {
             qb.andWhere('product.productType = :productType', {
                 productType: criteria.productType,
