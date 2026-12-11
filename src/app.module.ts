@@ -28,6 +28,7 @@ import { CategoriesModule } from './modules/categories/categories.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { HealthModule } from './modules/health/health.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
+import { ContactModule } from './modules/contact/contact.module';
 import { MailModule } from './modules/mail/mail.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
@@ -82,6 +83,7 @@ import { RedisModule } from './redis/redis.module';
         CartModule,
         PaymentsModule,
         MailModule,
+        ContactModule,
         DashboardModule,
         UploadsModule,
         HealthModule,

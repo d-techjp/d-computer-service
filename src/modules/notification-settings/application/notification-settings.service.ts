@@ -11,12 +11,18 @@ export class NotificationSettingsService {
     async get(): Promise<NotificationSettings> {
         const existing = await this.repository.find();
         if (existing) return existing;
-        return this.repository.save(this.repository.create({ orderNotifyEmails: [] }));
+        return this.repository.save(
+            this.repository.create({ orderNotifyEmails: [], contactNotifyEmails: [] }),
+        );
     }
 
     async update(dto: UpdateNotificationSettingsDto): Promise<NotificationSettings> {
         const settings = await this.get();
         settings.orderNotifyEmails = dto.orderNotifyEmails;
+        // Bản admin cũ chưa gửi field này — không được hiểu là "xoá hết"
+        if (dto.contactNotifyEmails !== undefined) {
+            settings.contactNotifyEmails = dto.contactNotifyEmails;
+        }
         return this.repository.save(settings);
     }
 }

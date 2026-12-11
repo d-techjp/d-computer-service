@@ -13,6 +13,7 @@ export const RESERVED_PAGE_SLUGS: ReadonlySet<string> = new Set([
     'articles',
     'cart',
     'checkout',
+    'contact-us',
     'login',
     'register',
     'products',

@@ -17,4 +17,14 @@ export class NotificationSettings extends BaseEntity {
     })
     @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
     orderNotifyEmails: string[];
+
+    @ApiProperty({
+        type: [String],
+        example: ['support@d-techjp.com'],
+        description:
+            'Hộp thư nhận tin nhắn từ form Liên hệ của storefront (tối đa 3). ' +
+            'Rỗng = gửi về email hỗ trợ trong Thông tin cửa hàng',
+    })
+    @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+    contactNotifyEmails: string[];
 }

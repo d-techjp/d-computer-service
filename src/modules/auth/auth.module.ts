@@ -44,6 +44,7 @@ import { TokenVersionModule } from './token-version/token-version.module';
         GoogleIdentityGateway,
         AuthCookie,
     ],
-    exports: [AuthService, TokenVersionModule],
+    // Turnstile được dùng lại cho các form công khai khác (form Liên hệ)
+    exports: [AuthService, TokenVersionModule, TurnstileGateway, TurnstileGuard],
 })
 export class AuthModule {}

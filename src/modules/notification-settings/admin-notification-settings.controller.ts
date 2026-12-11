@@ -25,7 +25,9 @@ export class AdminNotificationSettingsController {
     @LogActivity({ action: ActivityAction.UPDATE, resource: 'notification_settings' })
     @ApiOperation({
         summary: 'Cập nhật cấu hình thông báo',
-        description: '`orderNotifyEmails` thay thế toàn bộ danh sách cũ, tối đa 3 địa chỉ.',
+        description:
+            '`orderNotifyEmails` (báo đơn mới) và `contactNotifyEmails` (form Liên hệ) thay thế ' +
+            'toàn bộ danh sách cũ, mỗi loại tối đa 3 địa chỉ.',
     })
     update(@Body() dto: UpdateNotificationSettingsDto): Promise<NotificationSettings> {
         return this.notificationSettingsService.update(dto);
