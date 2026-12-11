@@ -11,7 +11,8 @@ export abstract class CategoriesRepository {
     abstract search(criteria: QueryCategoryDto): Promise<RepositoryPage<Category>>;
 
     /** Toàn bộ category (kèm lọc `isActive`) để dựng cây trong bộ nhớ ở service. */
-    abstract findAllForTree(onlyActive: boolean): Promise<Category[]>;
+    /** `withProductCounts` gắn thêm `productCount` (số sản phẩm gắn TRỰC TIẾP vào danh mục). */
+    abstract findAllForTree(onlyActive: boolean, withProductCounts?: boolean): Promise<Category[]>;
 
     abstract findById(id: string): Promise<Category | null>;
 

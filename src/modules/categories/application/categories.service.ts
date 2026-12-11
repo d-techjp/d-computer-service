@@ -29,8 +29,15 @@ export class CategoriesService {
     }
 
     /** Trả cây danh mục 1 lần truy vấn rồi dựng quan hệ cha-con trong bộ nhớ. */
-    async findTree(onlyActive = true): Promise<Category[]> {
-        const categories = await this.categoriesRepository.findAllForTree(onlyActive);
+    /**
+     * `withProductCounts` chỉ bật cho phía admin: số đếm gồm cả sản phẩm nháp/ẩn nên
+     * không được lộ ra cây danh mục của storefront.
+     */
+    async findTree(onlyActive = true, withProductCounts = false): Promise<Category[]> {
+        const categories = await this.categoriesRepository.findAllForTree(
+            onlyActive,
+            withProductCounts,
+        );
 
         const byId = new Map<string, Category>();
         for (const category of categories) {

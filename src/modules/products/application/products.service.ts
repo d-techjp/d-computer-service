@@ -87,10 +87,11 @@ export class ProductsService {
         statuses?: ProductStatus[],
     ): Promise<PaginatedResult<Product>> {
         // Resolve cây danh mục ở tầng service (nghiệp vụ) — repository chỉ lọc theo id phẳng
-        const categoryIds =
-            query.categoryId && query.includeSubCategories
-                ? await this.categoriesService.collectSubtreeIds(query.categoryId)
-                : undefined;
+        // `categoryIds` (admin tick nhiều danh mục) đã là danh sách phẳng, dùng nguyên vẹn.
+        let categoryIds = query.categoryIds?.length ? query.categoryIds : undefined;
+        if (!categoryIds && query.categoryId && query.includeSubCategories) {
+            categoryIds = await this.categoriesService.collectSubtreeIds(query.categoryId);
+        }
 
         // `statuses` có giá trị = đang gọi từ storefront -> ẩn luôn nhánh danh mục đã tắt
         const excludedCategoryIds = statuses?.length

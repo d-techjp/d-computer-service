@@ -1,7 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsNumber, IsOptional, IsUUID, Min } from 'class-validator';
-import { toBoolean } from '../../../common/transformers/transform.helpers';
+import {
+    ArrayMaxSize,
+    IsArray,
+    IsBoolean,
+    IsEnum,
+    IsNumber,
+    IsOptional,
+    IsUUID,
+    Min,
+} from 'class-validator';
+import { toBoolean, toCsvArray } from '../../../common/transformers/transform.helpers';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { ProductStatus, ProductType } from '../entities/product.entity';
 
@@ -24,6 +33,19 @@ export class QueryProductDto extends PaginationQueryDto {
     @IsBoolean()
     @IsOptional()
     includeSubCategories?: boolean;
+
+    @ApiPropertyOptional({
+        type: String,
+        description:
+            'Lọc theo nhiều danh mục, khớp ĐÚNG các id đã gửi (không tự tính danh mục con) — ' +
+            'phân tách bằng dấu phẩy hoặc lặp tham số. Có giá trị thì `categoryId` bị bỏ qua.',
+    })
+    @Transform(toCsvArray)
+    @IsArray()
+    @IsUUID(undefined, { each: true })
+    @ArrayMaxSize(200)
+    @IsOptional()
+    categoryIds?: string[];
 
     @ApiPropertyOptional({ format: 'uuid' })
     @IsUUID()

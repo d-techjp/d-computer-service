@@ -79,11 +79,13 @@ export class TypeOrmCategoriesRepository extends CategoriesRepository {
         }
     }
 
-    findAllForTree(onlyActive: boolean): Promise<Category[]> {
-        return this.repo.find({
+    async findAllForTree(onlyActive: boolean, withProductCounts = false): Promise<Category[]> {
+        const categories = await this.repo.find({
             where: onlyActive ? { isActive: true } : {},
             order: { sortOrder: 'ASC', name: 'ASC' },
         });
+        if (withProductCounts) await this.attachProductCounts(categories);
+        return categories;
     }
 
     findById(id: string): Promise<Category | null> {

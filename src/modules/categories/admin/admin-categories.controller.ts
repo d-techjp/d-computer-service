@@ -44,13 +44,13 @@ export class AdminCategoriesController {
         PermissionCode.PRODUCT_MANAGE,
         PermissionCode.INVENTORY_MANAGE,
     )
-    @ApiOperation({ summary: 'Cây danh mục nhiều cấp' })
+    @ApiOperation({ summary: 'Cây danh mục nhiều cấp, mỗi nút kèm `productCount`' })
     @ApiQuery({ name: 'onlyActive', required: false, type: Boolean })
     findTree(
         @Query('onlyActive', new ParseBoolPipe({ optional: true })) onlyActive?: boolean,
     ): Promise<Category[]> {
         // Mặc định false: màn quản trị cần thấy cả nhánh đang tắt để bật lại
-        return this.categoriesService.findTree(onlyActive ?? false);
+        return this.categoriesService.findTree(onlyActive ?? false, true);
     }
 
     @Get(':id')

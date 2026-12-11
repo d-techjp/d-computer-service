@@ -27,12 +27,20 @@ export class InventoryService {
     async getStockOverview(
         query: QueryInventoryStockDto,
     ): Promise<PaginatedResult<VariantStockRow>> {
-        // Chọn danh mục cha thì phải ra cả hàng nằm ở danh mục con (vd. "Linh kiện" → RAM, SSD)
-        const categoryIds = query.categoryId
-            ? await this.categoriesService.collectSubtreeIds(query.categoryId)
-            : undefined;
+        const categoryIds = await this.resolveCategoryIds(query);
         const page = await this.inventoryRepository.searchStock(query, { categoryIds });
         return new PaginatedResult(page.items, page.total, query.page, query.limit);
+    }
+
+    /**
+     * `categoryIds` là danh sách người dùng tick từng ô (cha và con tick riêng) nên khớp
+     * đúng id. `categoryId` đơn lẻ thì mở rộng cả nhánh con: chọn "Linh kiện" phải ra
+     * cả RAM, SSD.
+     */
+    private async resolveCategoryIds(query: QueryInventoryStockDto): Promise<string[] | undefined> {
+        if (query.categoryIds?.length) return query.categoryIds;
+        if (query.categoryId) return this.categoriesService.collectSubtreeIds(query.categoryId);
+        return undefined;
     }
 
     async getTransactions(

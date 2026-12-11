@@ -25,6 +25,18 @@ describe('InventoryService.getStockOverview', () => {
         });
     });
 
+    it('categoryIds được dùng nguyên vẹn, không mở rộng nhánh con', async () => {
+        const query = Object.assign(new QueryInventoryStockDto(), {
+            categoryId: 'parent',
+            categoryIds: ['a', 'b'],
+        });
+
+        await service.getStockOverview(query);
+
+        expect(collectSubtreeIds).not.toHaveBeenCalled();
+        expect(searchStock).toHaveBeenCalledWith(query, { categoryIds: ['a', 'b'] });
+    });
+
     it('không lọc danh mục khi không truyền categoryId', async () => {
         const query = new QueryInventoryStockDto();
 
