@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SortOrder } from '../../../common/dto/pagination-query.dto';
 import { PRODUCT_SORTABLE_COLUMNS } from '../../products/domain/product-sortable-columns';
-import { ProductType } from '../../products/entities/product.entity';
+import { ProductCondition, ProductType } from '../../products/entities/product.entity';
 import type { CarouselFilters } from './carousel-filters';
 
 export class FilterFieldOption {
@@ -11,9 +11,9 @@ export class FilterFieldOption {
 
 /** Mô tả một ô lọc để admin UI dựng form động. */
 export class FilterFieldSchema {
-    @ApiProperty({ example: 'categoryId' }) key: keyof CarouselFilters;
-    @ApiProperty({ enum: ['string', 'number', 'boolean', 'uuid', 'enum'] })
-    type: 'string' | 'number' | 'boolean' | 'uuid' | 'enum';
+    @ApiProperty({ example: 'categoryIds' }) key: keyof CarouselFilters;
+    @ApiProperty({ enum: ['string', 'number', 'boolean', 'uuid', 'uuid[]', 'enum'] })
+    type: 'string' | 'number' | 'boolean' | 'uuid' | 'uuid[]' | 'enum';
     @ApiProperty({ example: 'Danh mục' }) label: string;
     @ApiPropertyOptional({ type: [FilterFieldOption] }) options?: FilterFieldOption[];
     @ApiPropertyOptional({
@@ -40,8 +40,8 @@ const SORT_BY_LABELS: Record<(typeof PRODUCT_SORTABLE_COLUMNS)[number], string> 
  */
 export const CAROUSEL_FILTER_SCHEMA: readonly FilterFieldSchema[] = [
     { key: 'search', type: 'string', label: 'Từ khoá' },
-    { key: 'categoryId', type: 'uuid', label: 'Danh mục', source: 'categories' },
-    { key: 'includeSubCategories', type: 'boolean', label: 'Gồm danh mục con' },
+    // `categoryId` + `includeSubCategories` (dạng cũ) vẫn nhận nhưng không còn ô nhập
+    { key: 'categoryIds', type: 'uuid[]', label: 'Danh mục', source: 'categories' },
     { key: 'brandId', type: 'uuid', label: 'Thương hiệu', source: 'brands' },
     {
         key: 'productType',
@@ -51,6 +51,15 @@ export const CAROUSEL_FILTER_SCHEMA: readonly FilterFieldSchema[] = [
             { value: ProductType.STANDARD, label: 'Hàng hoá' },
             { value: ProductType.BUNDLE, label: 'Combo' },
             { value: ProductType.SERVICE, label: 'Dịch vụ' },
+        ],
+    },
+    {
+        key: 'condition',
+        type: 'enum',
+        label: 'Tình trạng',
+        options: [
+            { value: ProductCondition.NEW, label: 'Hàng mới' },
+            { value: ProductCondition.USED, label: 'Hàng cũ (中古)' },
         ],
     },
     { key: 'minPrice', type: 'number', label: 'Giá từ' },

@@ -1,13 +1,19 @@
 import { SortOrder } from '../../../common/dto/pagination-query.dto';
 import { PaginatedResult } from '../../../common/dto/paginated-result.dto';
+import type { CategoriesService } from '../../categories/application/categories.service';
 import type { ProductsService } from '../../products/application/products.service';
 import { VISIBLE_STATUSES } from '../../products/client/client-visibility';
 import type { QueryProductDto } from '../../products/dto/query-product.dto';
-import { ProductType, type Product } from '../../products/entities/product.entity';
+import {
+    ProductCondition,
+    ProductType,
+    type Product,
+} from '../../products/entities/product.entity';
 import { CarouselProductsService } from './carousel-products.service';
 
 describe('CarouselProductsService', () => {
     let findAll: jest.MockedFunction<ProductsService['findAll']>;
+    let collectSubtreeIds: jest.Mock;
     let service: CarouselProductsService;
 
     beforeEach(() => {
@@ -17,7 +23,11 @@ describe('CarouselProductsService', () => {
         >();
         findAll.mockResolvedValue(new PaginatedResult<Product>([], 0, 1, 20));
 
-        service = new CarouselProductsService({ findAll } as unknown as ProductsService);
+        collectSubtreeIds = jest.fn();
+        service = new CarouselProductsService(
+            { findAll } as unknown as ProductsService,
+            { collectSubtreeIds } as unknown as CategoriesService,
+        );
     });
 
     const criteria = (): QueryProductDto => findAll.mock.calls[0][0];
@@ -41,6 +51,7 @@ describe('CarouselProductsService', () => {
                 includeSubCategories: true,
                 brandId: 'b1',
                 productType: ProductType.STANDARD,
+                condition: ProductCondition.USED,
                 minPrice: 15_000_000,
                 maxPrice: 30_000_000,
                 inStock: true,
@@ -55,6 +66,7 @@ describe('CarouselProductsService', () => {
             includeSubCategories: true,
             brandId: 'b1',
             productType: ProductType.STANDARD,
+            condition: ProductCondition.USED,
             minPrice: 15_000_000,
             maxPrice: 30_000_000,
             inStock: true,
@@ -63,6 +75,28 @@ describe('CarouselProductsService', () => {
             page: 1,
             limit: 12,
         });
+    });
+
+    it('categoryIds được mở rộng ra cả nhánh lúc truy vấn, lấn át dạng cũ categoryId', async () => {
+        collectSubtreeIds.mockResolvedValue(['c1', 'c1-child-moi', 'c2']);
+
+        await service.listProducts(
+            { categoryIds: ['c1', 'c2'], categoryId: 'cu', includeSubCategories: true },
+            { page: 1, limit: 12 },
+        );
+
+        expect(collectSubtreeIds).toHaveBeenCalledWith(['c1', 'c2']);
+        expect(criteria().categoryIds).toEqual(['c1', 'c1-child-moi', 'c2']);
+        expect(criteria().categoryId).toBeUndefined();
+        expect(criteria().includeSubCategories).toBeUndefined();
+        expect(criteria().skip).toBe(0);
+    });
+
+    it('không có categoryIds thì không đi cây danh mục', async () => {
+        await service.listProducts({ categoryIds: [] }, { page: 1, limit: 12 });
+
+        expect(collectSubtreeIds).not.toHaveBeenCalled();
+        expect(criteria().categoryIds).toEqual([]);
     });
 
     it('phân trang của phía gọi luôn thắng, bộ lọc không mang theo page/limit', async () => {

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CategoriesModule } from '../categories/categories.module';
 import { ProductsModule } from '../products/products.module';
 import { AdminCarouselsController } from './admin/admin-carousels.controller';
 import { CarouselProductsService } from './application/carousel-products.service';
@@ -12,7 +13,7 @@ import { TypeOrmCarouselsRepository } from './infrastructure/typeorm-carousels.r
 
 @Module({
     // Phụ thuộc một chiều: carousel biết products, products không biết carousel.
-    imports: [TypeOrmModule.forFeature([Carousel]), ProductsModule],
+    imports: [TypeOrmModule.forFeature([Carousel]), ProductsModule, CategoriesModule],
     controllers: [ClientCarouselsController, AdminCarouselsController],
     providers: [
         CarouselsService,

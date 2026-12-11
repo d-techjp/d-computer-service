@@ -1,5 +1,5 @@
 import { SortOrder } from '../../../common/dto/pagination-query.dto';
-import { ProductType } from '../../products/entities/product.entity';
+import { ProductCondition, ProductType } from '../../products/entities/product.entity';
 import { buildFilterQuery, normalizeFilters, type CarouselFilters } from './carousel-filters';
 
 describe('buildFilterQuery', () => {
@@ -28,6 +28,23 @@ describe('buildFilterQuery', () => {
         const filters = { search: '', categoryId: undefined, brandId: 'b1' } as CarouselFilters;
 
         expect(buildFilterQuery(filters)).toBe('brandId=b1');
+    });
+
+    it('categoryIds ghép bằng dấu phẩy, mảng rỗng coi như không lọc', () => {
+        expect(buildFilterQuery({ categoryIds: ['c1', 'c2'], inStock: true })).toBe(
+            'categoryIds=c1%2Cc2&inStock=true',
+        );
+        expect(buildFilterQuery({ categoryIds: [] })).toBe('');
+        expect(normalizeFilters({ categoryIds: [], brandId: 'b1' })).toEqual({ brandId: 'b1' });
+    });
+
+    it('condition đứng sau productType trong chuỗi', () => {
+        expect(
+            buildFilterQuery({
+                condition: ProductCondition.USED,
+                productType: ProductType.STANDARD,
+            }),
+        ).toBe('productType=standard&condition=used');
     });
 
     it('bộ lọc rỗng ra chuỗi rỗng', () => {

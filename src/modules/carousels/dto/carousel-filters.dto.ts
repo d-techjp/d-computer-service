@@ -1,6 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+    ArrayMaxSize,
+    IsArray,
     IsBoolean,
     IsEnum,
     IsIn,
@@ -17,7 +19,7 @@ import {
     PRODUCT_SORTABLE_COLUMNS,
     type ProductSortableColumn,
 } from '../../products/domain/product-sortable-columns';
-import { ProductType } from '../../products/entities/product.entity';
+import { ProductCondition, ProductType } from '../../products/entities/product.entity';
 import type { CarouselFilters } from '../domain/carousel-filters';
 
 /**
@@ -37,14 +39,28 @@ export class CarouselFiltersDto implements CarouselFilters {
     @IsOptional()
     search?: string;
 
-    @ApiPropertyOptional({ format: 'uuid' })
+    @ApiPropertyOptional({
+        type: [String],
+        format: 'uuid',
+        description:
+            'Danh mục đã tick (mảng phẳng như bộ lọc trang sản phẩm). Lúc truy vấn mỗi id được ' +
+            'mở rộng ra cả nhánh con. Có giá trị thì `categoryId` bị bỏ qua.',
+    })
+    @IsArray()
+    @IsUUID(undefined, { each: true })
+    @ArrayMaxSize(200)
+    @IsOptional()
+    categoryIds?: string[];
+
+    @ApiPropertyOptional({ format: 'uuid', deprecated: true, description: 'Dùng `categoryIds`' })
     @IsUUID()
     @IsOptional()
     categoryId?: string;
 
     @ApiPropertyOptional({
         default: false,
-        description: 'true = lấy cả sản phẩm thuộc danh mục con',
+        deprecated: true,
+        description: 'Đi kèm `categoryId` (cũ): true = lấy cả sản phẩm thuộc danh mục con',
     })
     @Transform(toBoolean)
     @IsBoolean()
@@ -60,6 +76,11 @@ export class CarouselFiltersDto implements CarouselFilters {
     @IsEnum(ProductType)
     @IsOptional()
     productType?: ProductType;
+
+    @ApiPropertyOptional({ enum: ProductCondition, description: 'Hàng mới / hàng cũ (中古)' })
+    @IsEnum(ProductCondition)
+    @IsOptional()
+    condition?: ProductCondition;
 
     @ApiPropertyOptional({ example: 15000000 })
     @Type(() => Number)

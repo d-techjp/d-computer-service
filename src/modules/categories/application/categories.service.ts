@@ -142,9 +142,9 @@ export class CategoriesService {
         }
     }
 
-    private async collectDescendantIds(rootId: string): Promise<Set<string>> {
+    private async collectDescendantIds(rootIds: string | readonly string[]): Promise<Set<string>> {
         const result = new Set<string>();
-        let frontier = [rootId];
+        let frontier = typeof rootIds === 'string' ? [rootIds] : [...rootIds];
 
         while (frontier.length > 0) {
             const childIds = await this.categoriesRepository.findIdsByParentIds(frontier);
@@ -154,10 +154,16 @@ export class CategoriesService {
         return result;
     }
 
-    /** Id của danh mục và toàn bộ nhánh con — dùng khi lọc sản phẩm theo danh mục. */
-    async collectSubtreeIds(rootId: string): Promise<string[]> {
-        const descendants = await this.collectDescendantIds(rootId);
-        return [rootId, ...descendants];
+    /**
+     * Id của danh mục và toàn bộ nhánh con — dùng khi lọc sản phẩm theo danh mục.
+     * Nhận nhiều gốc thì đi cây theo từng tầng (mỗi tầng một query), không lặp theo gốc.
+     */
+    async collectSubtreeIds(rootIds: string | readonly string[]): Promise<string[]> {
+        const roots = typeof rootIds === 'string' ? [rootIds] : rootIds;
+        if (roots.length === 0) return [];
+        const descendants = await this.collectDescendantIds(roots);
+        // Một gốc có thể là con của gốc khác → Set để không trùng id
+        return [...new Set([...roots, ...descendants])];
     }
 
     /**

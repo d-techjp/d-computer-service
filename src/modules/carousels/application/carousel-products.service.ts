@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SortOrder } from '../../../common/dto/pagination-query.dto';
 import type { PaginatedResult } from '../../../common/dto/paginated-result.dto';
+import { CategoriesService } from '../../categories/application/categories.service';
 import { ProductsService } from '../../products/application/products.service';
 import { VISIBLE_STATUSES } from '../../products/client/client-visibility';
 import { QueryProductDto } from '../../products/dto/query-product.dto';
@@ -24,13 +25,27 @@ export interface CarouselPage {
  */
 @Injectable()
 export class CarouselProductsService {
-    constructor(private readonly productsService: ProductsService) {}
+    constructor(
+        private readonly productsService: ProductsService,
+        private readonly categoriesService: CategoriesService,
+    ) {}
 
-    listProducts(
+    async listProducts(
         filters: CarouselFilters,
         { page, limit }: CarouselPage,
     ): Promise<PaginatedResult<Product>> {
-        return this.productsService.findAll(this.toQuery(filters, page, limit), VISIBLE_STATUSES);
+        const query = this.toQuery(filters, page, limit);
+        if (filters.categoryIds?.length) {
+            // Mở rộng lúc truy vấn (không chụp lúc lưu): danh mục con tạo sau khi lưu
+            // carousel vẫn tự được tính, giống `includeSubCategories` của dạng cũ.
+            const categoryIds = await this.categoriesService.collectSubtreeIds(filters.categoryIds);
+            Object.assign(query, {
+                categoryIds,
+                categoryId: undefined,
+                includeSubCategories: undefined,
+            });
+        }
+        return this.productsService.findAll(query, VISIBLE_STATUSES);
     }
 
     /** Số sản phẩm khớp bộ lọc — lấy `meta.total`, chỉ nạp 1 bản ghi cho nhẹ. */
