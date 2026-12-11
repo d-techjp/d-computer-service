@@ -1,4 +1,4 @@
-import type { OrderStatus } from '../../orders/enums/order.enum';
+import type { OrderSource, OrderStatus } from '../../orders/enums/order.enum';
 
 /** Khoảng thời gian đã quy đổi về Date, tính cả hai đầu. */
 export interface DateRange {
@@ -40,6 +40,14 @@ export interface StaffSalesRow {
     orderCount: number;
 }
 
+export interface OrderSourceRow {
+    source: OrderSource;
+    /** Mọi đơn trừ huỷ / hoàn tiền — đo lượng khách thật sự chốt mua qua nguồn đó */
+    orderCount: number;
+    /** Chỉ đơn hoàn tất, cùng quy ước doanh thu với phần còn lại của dashboard */
+    revenue: number;
+}
+
 /**
  * Chỉ đọc. Dashboard KHÔNG sở hữu bảng nào — nó tổng hợp chéo `orders`,
  * `order_items`, `users`, `product_variants`. Mọi số liệu được tính trực tiếp
@@ -66,6 +74,9 @@ export abstract class DashboardRepository {
      * quầy). Đơn online không có người bán nên không nằm trong bảng này.
      */
     abstract staffSales(range: DateRange): Promise<StaffSalesRow[]>;
+
+    /** Số đơn và doanh thu theo nguồn đơn — chỉ trả về nguồn CÓ đơn. */
+    abstract sourceBreakdown(range: DateRange): Promise<OrderSourceRow[]>;
 
     /** Số tài khoản khách hàng được tạo trong khoảng. */
     abstract newCustomerCount(range: DateRange): Promise<number>;

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
-import { OrderStatus, PaymentStatus } from '../enums/order.enum';
+import { IsEnum, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { OrderSource, OrderStatus, PaymentStatus, STAFF_ORDER_SOURCES } from '../enums/order.enum';
 
 export class UpdateOrderStatusDto {
     @ApiProperty({ enum: OrderStatus })
@@ -18,6 +18,12 @@ export class UpdatePaymentStatusDto {
     @ApiProperty({ enum: PaymentStatus })
     @IsEnum(PaymentStatus)
     paymentStatus: PaymentStatus;
+}
+
+export class UpdateOrderSourceDto {
+    @ApiProperty({ enum: STAFF_ORDER_SOURCES, description: 'Không nhận `website`' })
+    @IsIn(STAFF_ORDER_SOURCES, { message: 'Nguồn đơn không hợp lệ' })
+    source: OrderSource;
 }
 
 export class CancelOrderDto {

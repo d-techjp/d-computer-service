@@ -11,7 +11,12 @@ import {
     Min,
 } from 'class-validator';
 import { toTrimmed } from '../../../common/transformers/transform.helpers';
-import { IN_STORE_PAYMENT_METHODS, PaymentMethod } from '../../orders/enums/order.enum';
+import {
+    IN_STORE_PAYMENT_METHODS,
+    OrderSource,
+    PaymentMethod,
+    STAFF_ORDER_SOURCES,
+} from '../../orders/enums/order.enum';
 
 /**
  * Tạo đơn tại quầy từ cấu hình. Linh kiện, khách và phí lắp ráp lấy từ cấu hình
@@ -58,4 +63,13 @@ export class CreatePcBuildOrderDto {
     @IsUUID()
     @IsOptional()
     salesStaffId?: string;
+
+    @ApiPropertyOptional({
+        enum: STAFF_ORDER_SOURCES,
+        default: OrderSource.STORE,
+        description: 'Khách đến từ đâu (thống kê dashboard). Không nhận `website`',
+    })
+    @IsIn(STAFF_ORDER_SOURCES, { message: 'Nguồn đơn không hợp lệ' })
+    @IsOptional()
+    source?: OrderSource;
 }

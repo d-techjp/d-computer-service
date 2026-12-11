@@ -55,6 +55,7 @@ export class TypeOrmOrdersRepository extends OrdersRepository {
                 paymentMethod: criteria.paymentMethod,
             });
         }
+        if (criteria.source) qb.andWhere('order.source = :source', { source: criteria.source });
         if (criteria.from) qb.andWhere('order.createdAt >= :from', { from: criteria.from });
         if (criteria.to) qb.andWhere('order.createdAt <= :to', { to: criteria.to });
 

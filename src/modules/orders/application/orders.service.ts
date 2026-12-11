@@ -32,10 +32,12 @@ import { OrderItem } from '../entities/order-item.entity';
 import { Order } from '../entities/order.entity';
 import {
     DEFAULT_ORDER_LOCALE,
+    defaultOrderSource,
     GATEWAY_PAYMENT_METHODS,
     isPaymentMethodAllowed,
     ORDER_STATUS_TRANSITIONS,
     OrderChannel,
+    OrderSource,
     OrderStatus,
     PaymentMethod,
     PaymentStatus,
@@ -104,6 +106,8 @@ export class OrdersService {
             pcBuildId?: string;
             /** Nhân viên bán của đơn tại quầy — bên gọi đã kiểm tra là nhân viên */
             salesStaff?: { id: string; name: string };
+            /** Nguồn đơn (DT-7). Bỏ trống thì suy theo `channel` */
+            source?: OrderSource;
         } = {},
     ): Promise<Order> {
         const awaitingPayment = options.awaitingPayment ?? false;
@@ -295,6 +299,7 @@ export class OrdersService {
                         completedAt: paidAtCounter ? new Date() : null,
                         paymentMethod,
                         channel,
+                        source: options.source ?? defaultOrderSource(channel),
                         subtotal,
                         discount,
                         shippingFee,

@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { RoleCode } from '../../../common/enums/role.enum';
 import { OrderItem } from '../../orders/entities/order-item.entity';
 import { Order } from '../../orders/entities/order.entity';
-import { OrderStatus } from '../../orders/enums/order.enum';
+import { OrderSource, OrderStatus } from '../../orders/enums/order.enum';
 import {
     BundleInventoryPolicy,
     ProductVariant,
@@ -15,6 +15,7 @@ import {
     DashboardRepository,
     type DailyRevenueRow,
     type DateRange,
+    type OrderSourceRow,
     type OrderStatusCount,
     type RevenueTotals,
     type StaffSalesRow,
@@ -166,6 +167,32 @@ export class TypeOrmDashboardRepository extends DashboardRepository {
             staffName: row.staffName,
             revenue: Number(row.revenue),
             orderCount: Number(row.orderCount),
+        }));
+    }
+
+    async sourceBreakdown({ from, to }: DateRange): Promise<OrderSourceRow[]> {
+        const rows = await this.orderRepo
+            .createQueryBuilder('order')
+            .select('order.source', 'source')
+            .addSelect('COUNT(*)', 'orderCount')
+            // Đếm cả đơn đang xử lý (khách đã chốt mua), nhưng doanh thu thì giữ
+            // quy ước chung của dashboard: chỉ đơn hoàn tất.
+            .addSelect(
+                'COALESCE(SUM(order.total) FILTER (WHERE order.status = :completed), 0)',
+                'revenue',
+            )
+            .where('order.createdAt BETWEEN :from AND :to', { from, to })
+            .andWhere('order.status NOT IN (:...excluded)', {
+                excluded: [OrderStatus.CANCELLED, OrderStatus.REFUNDED],
+            })
+            .setParameter('completed', OrderStatus.COMPLETED)
+            .groupBy('order.source')
+            .getRawMany<{ source: OrderSource; orderCount: string; revenue: string }>();
+
+        return rows.map((row) => ({
+            source: row.source,
+            orderCount: Number(row.orderCount),
+            revenue: Number(row.revenue),
         }));
     }
 

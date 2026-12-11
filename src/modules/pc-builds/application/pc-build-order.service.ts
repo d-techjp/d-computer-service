@@ -45,6 +45,7 @@ export class PcBuildOrderService {
                 discount: dto.discount,
                 note: orderNoteOf(build, dto.note),
                 salesStaffId: dto.salesStaffId,
+                source: dto.source,
             },
             userId,
             { assemblyFee: build.assemblyFee, pcBuildId: build.id },

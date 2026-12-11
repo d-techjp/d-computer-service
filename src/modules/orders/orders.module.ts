@@ -5,6 +5,7 @@ import { RbacModule } from '../rbac/rbac.module';
 import { SiteSettingsModule } from '../site-settings/site-settings.module';
 import { AdminOrdersController } from './admin/admin-orders.controller';
 import { OrderReceiptService } from './application/order-receipt.service';
+import { OrderSourceService } from './application/order-source.service';
 import { OrdersService } from './application/orders.service';
 import { ClientOrdersController } from './client/client-orders.controller';
 import { ClientOrdersService } from './client/client-orders.service';
@@ -24,6 +25,7 @@ import { TypeOrmOrdersRepository } from './infrastructure/typeorm-orders.reposit
     providers: [
         OrdersService,
         OrderReceiptService,
+        OrderSourceService,
         ClientOrdersService,
         { provide: OrdersRepository, useClass: TypeOrmOrdersRepository },
     ],

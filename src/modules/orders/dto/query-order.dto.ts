@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsDateString, IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
-import { OrderStatus, PaymentMethod, PaymentStatus } from '../enums/order.enum';
+import { OrderSource, OrderStatus, PaymentMethod, PaymentStatus } from '../enums/order.enum';
 
 export class QueryOrderDto extends PaginationQueryDto {
     @ApiPropertyOptional({ format: 'uuid' })
@@ -23,6 +23,11 @@ export class QueryOrderDto extends PaginationQueryDto {
     @IsEnum(PaymentMethod)
     @IsOptional()
     paymentMethod?: PaymentMethod;
+
+    @ApiPropertyOptional({ enum: OrderSource, description: 'Nguồn đơn (DT-7)' })
+    @IsEnum(OrderSource)
+    @IsOptional()
+    source?: OrderSource;
 
     @ApiPropertyOptional({ example: '2026-01-01T00:00:00.000Z' })
     @IsDateString()

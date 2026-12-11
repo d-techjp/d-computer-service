@@ -19,9 +19,11 @@ import { toTrimmed } from '../../../../common/transformers/transform.helpers';
 import { OrderItemInputDto } from '../../../orders/dto/create-order.dto';
 import {
     IN_STORE_PAYMENT_METHODS,
+    OrderSource,
     OrderStatus,
     PaymentMethod,
     PaymentStatus,
+    STAFF_ORDER_SOURCES,
 } from '../../../orders/enums/order.enum';
 
 const READER_ID = /^tmr_[A-Za-z0-9]+$/;
@@ -114,6 +116,15 @@ export class CreatePosOrderDto {
     @IsUUID()
     @IsOptional()
     salesStaffId?: string;
+
+    @ApiPropertyOptional({
+        enum: STAFF_ORDER_SOURCES,
+        default: OrderSource.STORE,
+        description: 'Khách đến từ đâu (thống kê dashboard). Không nhận `website`',
+    })
+    @IsIn(STAFF_ORDER_SOURCES, { message: 'Nguồn đơn không hợp lệ' })
+    @IsOptional()
+    source?: OrderSource;
 }
 
 export class PosStaffDto {

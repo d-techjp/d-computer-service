@@ -8,6 +8,7 @@ import {
     ORDER_LOCALES,
     OrderChannel,
     type OrderLocale,
+    OrderSource,
     OrderStatus,
     PaymentMethod,
     PaymentStatus,
@@ -65,6 +66,16 @@ export class Order extends SoftDeletableEntity {
     @ApiProperty({ enum: OrderChannel, default: OrderChannel.ONLINE })
     @Column({ type: 'enum', enum: OrderChannel, default: OrderChannel.ONLINE })
     channel: OrderChannel;
+
+    @ApiProperty({
+        enum: OrderSource,
+        default: OrderSource.WEBSITE,
+        description:
+            'Khách đến từ đâu (thống kê). `website` do hệ thống gán cho đơn khách tự đặt; ' +
+            'đơn nhân viên lên chọn store / facebook / tiktok / other',
+    })
+    @Column({ type: 'enum', enum: OrderSource, default: OrderSource.WEBSITE })
+    source: OrderSource;
 
     @ApiProperty({ example: 31980000, description: 'Tổng tiền hàng trước giảm giá và phí ship' })
     @Column(money)

@@ -70,6 +70,36 @@ export enum OrderChannel {
     IN_STORE = 'in_store',
 }
 
+/**
+ * Khách tìm tới cửa hàng qua đâu (DT-7) — chỉ để thống kê, KHÔNG ảnh hưởng luồng
+ * đơn. Khác `channel`: `channel` quyết định thanh toán/kho/giao hàng, còn một đơn
+ * khách nhắn qua Facebook rồi nhân viên lên trên POS vẫn là `in_store`.
+ */
+export enum OrderSource {
+    /** Khách tự đặt trên storefront — hệ thống tự gán, nhân viên không chọn được. */
+    WEBSITE = 'website',
+    STORE = 'store',
+    FACEBOOK = 'facebook',
+    TIKTOK = 'tiktok',
+    OTHER = 'other',
+}
+
+/**
+ * Nguồn nhân viên được chọn khi lên đơn / sửa đơn. Không có `website`: gắn nhãn
+ * đó cho đơn nhân viên tạo sẽ làm lệch thống kê đơn khách tự đặt.
+ */
+export const STAFF_ORDER_SOURCES: readonly OrderSource[] = [
+    OrderSource.STORE,
+    OrderSource.FACEBOOK,
+    OrderSource.TIKTOK,
+    OrderSource.OTHER,
+];
+
+/** Nguồn mặc định khi bên tạo đơn không nói gì: web là `website`, tại quầy là `store`. */
+export function defaultOrderSource(channel: OrderChannel): OrderSource {
+    return channel === OrderChannel.IN_STORE ? OrderSource.STORE : OrderSource.WEBSITE;
+}
+
 export function isPaymentMethodAllowed(method: PaymentMethod, channel: OrderChannel): boolean {
     return channel === OrderChannel.IN_STORE
         ? IN_STORE_PAYMENT_METHODS.includes(method)

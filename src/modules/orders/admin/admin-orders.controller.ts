@@ -8,9 +8,14 @@ import { PaginatedResult } from '../../../common/dto/paginated-result.dto';
 import { PermissionCode } from '../../../common/enums/permission.enum';
 import { ActivityAction } from '../../activity-logs/enums/activity-action.enum';
 import { OrderReceiptService } from '../application/order-receipt.service';
+import { OrderSourceService } from '../application/order-source.service';
 import { OrdersService } from '../application/orders.service';
 import { QueryOrderDto } from '../dto/query-order.dto';
-import { UpdateOrderStatusDto, UpdatePaymentStatusDto } from '../dto/update-order-status.dto';
+import {
+    UpdateOrderSourceDto,
+    UpdateOrderStatusDto,
+    UpdatePaymentStatusDto,
+} from '../dto/update-order-status.dto';
 import { Order } from '../entities/order.entity';
 import { OrderReceiptDto } from './dto/order-receipt.dto';
 
@@ -20,6 +25,7 @@ export class AdminOrdersController {
     constructor(
         private readonly ordersService: OrdersService,
         private readonly receiptService: OrderReceiptService,
+        private readonly sourceService: OrderSourceService,
     ) {}
 
     @Get()
@@ -70,5 +76,18 @@ export class AdminOrdersController {
         @Body() dto: UpdatePaymentStatusDto,
     ): Promise<Order> {
         return this.ordersService.updatePaymentStatus(id, dto.paymentStatus);
+    }
+
+    @Patch(':id/source')
+    @LogActivity({ action: ActivityAction.UPDATE, resource: 'order_source' })
+    @ApiOperation({
+        summary: 'Sửa nguồn đơn (DT-7)',
+        description: 'Chỉ đơn do nhân viên tạo; đơn khách đặt trên website bị khoá',
+    })
+    updateSource(
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() dto: UpdateOrderSourceDto,
+    ): Promise<Order> {
+        return this.sourceService.update(id, dto.source);
     }
 }

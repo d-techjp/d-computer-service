@@ -5,11 +5,17 @@ import {
     MAX_RANGE_DAYS,
     TOP_PRODUCTS_LIMIT,
 } from '../dashboard.constants';
-import { DashboardRepository, type DateRange } from '../domain/dashboard.repository';
+import { OrderSource } from '../../orders/enums/order.enum';
+import {
+    DashboardRepository,
+    type DateRange,
+    type OrderSourceRow,
+} from '../domain/dashboard.repository';
 import {
     DashboardMetricDto,
     DashboardOverviewDto,
     DashboardRevenuePointDto,
+    DashboardSourceSliceDto,
 } from '../dto/dashboard-overview.dto';
 import type { QueryDashboardDto } from '../dto/query-dashboard.dto';
 
@@ -31,7 +37,7 @@ export class DashboardService {
         const range = this.resolveRange(query);
         const previous = this.previousRange(range);
 
-        // Chín truy vấn độc lập, không cái nào phụ thuộc kết quả cái nào.
+        // Mười truy vấn độc lập, không cái nào phụ thuộc kết quả cái nào.
         const [
             revenueTotals,
             previousRevenueTotals,
@@ -39,6 +45,7 @@ export class DashboardService {
             statusBreakdown,
             topProducts,
             staffSales,
+            sourceBreakdown,
             newCustomerCount,
             previousNewCustomerCount,
             lowStockCount,
@@ -49,6 +56,7 @@ export class DashboardService {
             this.dashboardRepository.statusBreakdown(range),
             this.dashboardRepository.topProducts(range, TOP_PRODUCTS_LIMIT),
             this.dashboardRepository.staffSales(range),
+            this.dashboardRepository.sourceBreakdown(range),
             this.dashboardRepository.newCustomerCount(range),
             this.dashboardRepository.newCustomerCount(previous),
             this.dashboardRepository.lowStockCount(),
@@ -75,7 +83,24 @@ export class DashboardService {
             statusBreakdown,
             topProducts,
             staffSales,
+            sourceBreakdown: this.fillAllSources(sourceBreakdown),
         };
+    }
+
+    /**
+     * Đủ mọi nguồn theo thứ tự cố định của enum: nguồn không có đơn vẫn hiện 0
+     * (cũng là một thông tin), và thứ tự/màu trên chart không nhảy giữa các kỳ.
+     */
+    private fillAllSources(rows: OrderSourceRow[]): DashboardSourceSliceDto[] {
+        const bySource = new Map(rows.map((row) => [row.source, row]));
+        return Object.values(OrderSource).map((source) => {
+            const row = bySource.get(source);
+            return {
+                source,
+                orderCount: row?.orderCount ?? 0,
+                revenue: this.roundMoney(row?.revenue ?? 0),
+            };
+        });
     }
 
     /**

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { OrderStatus } from '../../orders/enums/order.enum';
+import { OrderSource, OrderStatus } from '../../orders/enums/order.enum';
 
 /** Một chỉ số có so sánh với kỳ liền trước cùng độ dài. */
 export class DashboardMetricDto {
@@ -94,6 +94,17 @@ export class DashboardStaffSalesDto {
     orderCount: number;
 }
 
+export class DashboardSourceSliceDto {
+    @ApiProperty({ enum: OrderSource })
+    source: OrderSource;
+
+    @ApiProperty({ example: 18, description: 'Số đơn trong khoảng, trừ đơn đã huỷ / hoàn tiền' })
+    orderCount: number;
+
+    @ApiProperty({ example: 980000, description: 'Doanh thu — chỉ đơn đã hoàn tất' })
+    revenue: number;
+}
+
 export class DashboardOverviewDto {
     @ApiProperty({ example: '2026-09-11T00:00:00.000Z', description: 'Mốc đầu đã áp dụng' })
     from: string;
@@ -131,4 +142,12 @@ export class DashboardOverviewDto {
             'Doanh số theo nhân viên bán, giảm dần. Chỉ đơn tại quầy đã hoàn tất có ghi nhân viên',
     })
     staffSales: DashboardStaffSalesDto[];
+
+    @ApiProperty({
+        type: DashboardSourceSliceDto,
+        isArray: true,
+        description:
+            'Theo nguồn đơn (DT-7): đủ mọi nguồn theo thứ tự cố định, nguồn không có đơn = 0',
+    })
+    sourceBreakdown: DashboardSourceSliceDto[];
 }

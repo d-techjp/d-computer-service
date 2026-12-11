@@ -123,6 +123,7 @@ export class PosTerminalService {
                 channel: OrderChannel.IN_STORE,
                 pcBuildId: extra.pcBuildId,
                 salesStaff,
+                source: dto.source,
             },
         );
     }
