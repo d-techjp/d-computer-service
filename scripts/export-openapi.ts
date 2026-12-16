@@ -6,7 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { config as loadEnv } from 'dotenv';
 import * as YAML from 'js-yaml';
 import { AppModule } from '../src/app.module';
-import { createOpenApiDocument, pickAudience } from '../src/swagger.config';
+import { API_AUDIENCES, createOpenApiDocument, pickAudience } from '../src/swagger.config';
 
 loadEnv();
 
@@ -36,11 +36,12 @@ async function main(): Promise<void> {
     mkdirSync(outDir, { recursive: true });
 
     // openapi.json giữ nguyên bản đầy đủ — `generate-postman.ts` đọc file này để
-    // dựng một collection duy nhất. Hai file tách thêm là để chia cho từng team FE.
+    // dựng một collection duy nhất. Hai file tách thêm là để chia cho từng team FE
+    // và bên làm phần mềm sổ bán hàng ở shop (sync).
     writeFileSync(join(outDir, 'openapi.json'), JSON.stringify(document, null, 2));
     writeFileSync(join(outDir, 'openapi.yaml'), YAML.dump(document));
 
-    for (const audience of ['client', 'admin'] as const) {
+    for (const audience of API_AUDIENCES) {
         const scoped = pickAudience(document, audience);
         writeFileSync(join(outDir, `openapi.${audience}.json`), JSON.stringify(scoped, null, 2));
         writeFileSync(join(outDir, `openapi.${audience}.yaml`), YAML.dump(scoped));
@@ -49,7 +50,9 @@ async function main(): Promise<void> {
     await app.close();
 
     const logger = new Logger('ExportOpenApi');
-    logger.log('Đã ghi openapi/openapi.{json,yaml} và bản tách openapi.{client,admin}.{json,yaml}');
+    logger.log(
+        'Đã ghi openapi/openapi.{json,yaml} và bản tách openapi.{client,admin,sync}.{json,yaml}',
+    );
 }
 
 main().catch((error: unknown) => {

@@ -106,6 +106,9 @@ export function isPaymentMethodAllowed(method: PaymentMethod, channel: OrderChan
         : !IN_STORE_ONLY_PAYMENT_METHODS.includes(method);
 }
 
+/** Tên lưu vào đơn tại quầy khi khách không cho tên — nghĩa là "không có tên". */
+export const WALK_IN_CUSTOMER_NAME = '店頭のお客様';
+
 /** Ngôn ngữ storefront — quyết định ngôn ngữ email gửi khách và trang Stripe. */
 export const ORDER_LOCALES = ['ja', 'vi'] as const;
 export type OrderLocale = (typeof ORDER_LOCALES)[number];

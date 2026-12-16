@@ -6,7 +6,7 @@ import { SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { createOpenApiDocument, pickAudience } from './swagger.config';
+import { API_AUDIENCES, createOpenApiDocument, pickAudience } from './swagger.config';
 
 async function bootstrap(): Promise<void> {
     const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -50,28 +50,24 @@ async function bootstrap(): Promise<void> {
 
     app.enableShutdownHooks();
 
-    // Hai tài liệu tách biệt để FE storefront và FE quản trị không phải đọc lẫn API của nhau
+    // Tài liệu tách biệt để mỗi bên (storefront, quản trị, sổ bán hàng) chỉ thấy API của mình
     const document = createOpenApiDocument(app);
-    const swaggerOptions = { swaggerOptions: { persistAuthorization: true } };
-    SwaggerModule.setup(
-        `${apiPrefix}/docs/client`,
-        app,
-        pickAudience(document, 'client'),
-        swaggerOptions,
-    );
-    SwaggerModule.setup(
-        `${apiPrefix}/docs/admin`,
-        app,
-        pickAudience(document, 'admin'),
-        swaggerOptions,
-    );
+    for (const audience of API_AUDIENCES) {
+        SwaggerModule.setup(
+            `${apiPrefix}/docs/${audience}`,
+            app,
+            pickAudience(document, audience),
+            { swaggerOptions: { persistAuthorization: true } },
+        );
+    }
 
     await app.listen(port);
 
     const logger = new Logger('Bootstrap');
     logger.log(`Server chạy tại http://localhost:${port}/${apiPrefix}/${apiVersion}`);
-    logger.log(`Swagger client: http://localhost:${port}/${apiPrefix}/docs/client`);
-    logger.log(`Swagger admin:  http://localhost:${port}/${apiPrefix}/docs/admin`);
+    for (const audience of API_AUDIENCES) {
+        logger.log(`Swagger ${audience}: http://localhost:${port}/${apiPrefix}/docs/${audience}`);
+    }
 }
 
 void bootstrap();

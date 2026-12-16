@@ -285,7 +285,14 @@ export class TypeOrmProductsRepository extends ProductsRepository {
     }
 
     async incrementViewCount(id: string): Promise<void> {
-        await this.repo.increment({ id }, 'viewCount', 1);
+        // `increment()` tự đẩy `updated_at` lên — một lượt xem không phải là sửa sản phẩm,
+        // để vậy thì ngày cập nhật sai và `/sync/products` gửi lại hàng không hề đổi.
+        await this.repo
+            .createQueryBuilder()
+            .update()
+            .set({ viewCount: () => '"view_count" + 1', updatedAt: () => '"updated_at"' })
+            .where({ id })
+            .execute();
     }
 
     countBySlug(slug: string, excludeId?: string): Promise<number> {

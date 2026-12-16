@@ -9,6 +9,7 @@ import {
     OrderStatus,
     PaymentMethod,
     PaymentStatus,
+    WALK_IN_CUSTOMER_NAME,
 } from '../../orders/enums/order.enum';
 import type {
     CancelPosOrderDto,
@@ -25,7 +26,6 @@ const CURRENCY = 'jpy';
 /** Đánh dấu PaymentIntent của máy POS — webhook dựa vào đây để không đụng PI của Checkout. */
 const POS_CHANNEL_METADATA: string = OrderChannel.IN_STORE;
 const DEFAULT_TEST_CARD = '4242424242424242';
-const WALK_IN_CUSTOMER = '店頭のお客様';
 
 /**
  * Bán tại quầy, thu tiền qua máy POS Stripe Terminal (server-driven):
@@ -106,7 +106,7 @@ export class PosTerminalService {
                 items: dto.items,
                 paymentMethod,
                 shippingAddress: {
-                    fullName: dto.customerName || WALK_IN_CUSTOMER,
+                    fullName: dto.customerName || WALK_IN_CUSTOMER_NAME,
                     phone: dto.customerPhone ?? '',
                     // Không giao hàng: địa chỉ chỉ để in 請求書, nên gom cả vào một dòng
                     street: dto.customerAddress ?? '',

@@ -13,6 +13,7 @@ import { configuration } from './config/configuration';
 import { envValidationSchema } from './config/env.validation';
 import { buildDataSourceOptions, type DatabaseConfig } from './config/typeorm.config';
 import { ActivityLogsModule } from './modules/activity-logs/activity-logs.module';
+import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { ArticlesModule } from './modules/articles/articles.module';
 import { NotificationSettingsModule } from './modules/notification-settings/notification-settings.module';
 import { PaymentSettingsModule } from './modules/payment-settings/payment-settings.module';
@@ -35,6 +36,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
 import { RbacModule } from './modules/rbac/rbac.module';
 import { SiteSettingsModule } from './modules/site-settings/site-settings.module';
+import { SyncModule } from './modules/sync/sync.module';
 import { TiktokVideosModule } from './modules/tiktok-videos/tiktok-videos.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { UsersModule } from './modules/users/users.module';
@@ -86,6 +88,8 @@ import { RedisModule } from './redis/redis.module';
         ContactModule,
         DashboardModule,
         UploadsModule,
+        ApiKeysModule,
+        SyncModule,
         HealthModule,
     ],
     providers: [

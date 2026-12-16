@@ -37,6 +37,8 @@ export enum PermissionCode {
     LOGS_VIEW = 'logs.view',
 
     SETTINGS_MANAGE = 'settings.manage',
+
+    API_KEYS_MANAGE = 'api_keys.manage',
 }
 
 export interface PermissionDefinition {
@@ -149,6 +151,12 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
         name: 'Quản lý cài đặt hệ thống',
         module: 'system',
         description: 'Sửa cấu hình vận hành: hộp thư báo đơn mới, phương thức thanh toán',
+    },
+    {
+        code: PermissionCode.API_KEYS_MANAGE,
+        name: 'Quản lý kết nối API',
+        module: 'system',
+        description: 'Tạo, thu hồi API key cho phần mềm ở shop đọc đơn hàng, sản phẩm, tồn kho',
     },
 ];
 
