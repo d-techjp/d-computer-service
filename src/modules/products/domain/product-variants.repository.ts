@@ -45,6 +45,12 @@ export abstract class ProductVariantsRepository {
     /** Khớp chính xác theo mã vạch EAN/JAN (kèm `product`); bỏ qua biến thể hoặc sản phẩm cha đã xoá mềm. */
     abstract findByBarcode(barcode: string): Promise<ProductVariant | null>;
 
+    /**
+     * Biến thể đang giữ mã vạch, KỂ CẢ khi sản phẩm cha đã xoá mềm (`product` = null) —
+     * unique index vẫn tính dòng đó nên `findByBarcode` không đủ để kiểm trùng.
+     */
+    abstract findBarcodeOwner(barcode: string, excludeId?: string): Promise<ProductVariant | null>;
+
     abstract softRemove(variant: ProductVariant): Promise<void>;
 
     /**

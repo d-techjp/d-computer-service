@@ -28,10 +28,27 @@ export const PRODUCTS_FEED_SQL = `
 `;
 
 /**
+ * Dòng đơn `i` (của đơn `o`) đang giữ hàng ở shop. Dòng cha của combo đã bung thành
+ * phần bị loại: kho chỉ trừ ở các dòng con. `$1` = danh sách trạng thái giữ hàng.
+ */
+const HOLDS_STOCK_SQL = `
+    CAST("o"."status" AS text) = ANY($1)
+    AND "o"."deleted_at" IS NULL
+    AND NOT EXISTS (SELECT 1 FROM "order_items" "c" WHERE "c"."parent_item_id" = "i"."id")
+`;
+
+/** Số đang giữ của một biến thể (`$2`), cùng cách tính với feed tồn kho. */
+export const RESERVED_QUANTITY_SQL = `
+    SELECT COALESCE(SUM("i"."quantity"), 0) AS "reserved"
+    FROM "order_items" "i"
+    INNER JOIN "orders" "o" ON "o"."id" = "i"."order_id"
+    WHERE "i"."variant_id" = $2 AND ${HOLDS_STOCK_SQL}
+`;
+
+/**
  * Số đang giữ đổi khi ĐƠN đổi trạng thái (processing -> shipping) dù biến thể không
  * đổi gì, nên mốc thay đổi phải tính cả lần cập nhật gần nhất của đơn chứa nó.
  *
- * Dòng cha của combo đã bung thành phần bị loại: kho chỉ trừ ở các dòng con.
  * `$1` = danh sách trạng thái đơn đang giữ hàng.
  */
 export const INVENTORY_FEED_SQL = `
@@ -57,11 +74,7 @@ export const INVENTORY_FEED_SQL = `
             "i"."variant_id",
             MAX(GREATEST("o"."updated_at", "o"."deleted_at")) AS "last_order_at",
             SUM("i"."quantity") FILTER (
-                WHERE CAST("o"."status" AS text) = ANY($1)
-                  AND "o"."deleted_at" IS NULL
-                  AND NOT EXISTS (
-                      SELECT 1 FROM "order_items" "c" WHERE "c"."parent_item_id" = "i"."id"
-                  )
+                WHERE ${HOLDS_STOCK_SQL}
             ) AS "reserved"
         FROM "order_items" "i"
         INNER JOIN "orders" "o" ON "o"."id" = "i"."order_id"

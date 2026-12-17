@@ -29,6 +29,12 @@ export const toUpperTrimmed = ({ value }: TransformFnParams): unknown => {
     return typeof raw === 'string' ? raw.trim().toUpperCase() : raw;
 };
 
+/** Như `toUpperTrimmed` nhưng chuỗi rỗng thành `null` — cho cột unique nullable, '' thứ hai sẽ bị báo trùng. */
+export const toNullableUpperTrimmed = (params: TransformFnParams): unknown => {
+    const text = toUpperTrimmed(params);
+    return text === '' ? null : text;
+};
+
 /** Query string luôn là chuỗi: 'true'/'false' -> boolean thật để @IsBoolean pass. */
 export const toBoolean = ({ value }: TransformFnParams): unknown => {
     const raw: unknown = value;

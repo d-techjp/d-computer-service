@@ -7,6 +7,9 @@ import type { ApiKeyScope } from '../enums/api-key.enum';
 export const API_KEY_SCOPE_KEY = 'apiKeyScope';
 export const API_KEY_HEADER = 'X-API-Key';
 
+/** Request đã qua `ApiKeyGuard` — lấy id bằng `@CurrentApiKeyId()`. */
+export type RequestWithApiKey = Request & { apiKeyId?: string };
+
 /** Chỉ gắn qua `@ApiKeyAuth(scope)`. */
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
@@ -23,12 +26,13 @@ export class ApiKeyGuard implements CanActivate {
         // Gắn guard mà quên khai scope là lỗi lập trình: chặn, không mở cửa.
         if (!scope) return false;
 
-        const request = context.switchToHttp().getRequest<Request>();
-        await this.apiKeysService.authenticate(
+        const request = context.switchToHttp().getRequest<RequestWithApiKey>();
+        const apiKey = await this.apiKeysService.authenticate(
             request.get(API_KEY_HEADER)?.trim(),
             scope,
             request.ip?.slice(0, 64) ?? null,
         );
+        request.apiKeyId = apiKey.id;
         return true;
     }
 }

@@ -96,7 +96,9 @@ export const toSyncProduct = (row: SyncProductRow): SyncProductDto => ({
     updatedAt: row.changedAt,
 });
 
-const resolveStockMode = (row: SyncInventoryRow): SyncStockMode => {
+export const resolveStockMode = (
+    row: Pick<SyncInventoryRow, 'bundleInventoryPolicy' | 'trackInventory'>,
+): SyncStockMode => {
     if (row.bundleInventoryPolicy === BundleInventoryPolicy.DERIVED_FROM_COMPONENTS) {
         return SyncStockMode.BUNDLE;
     }

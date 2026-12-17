@@ -24,6 +24,8 @@ export enum InventoryReasonCode {
 export enum InventoryReferenceType {
     ORDER = 'order',
     MANUAL = 'manual',
+    /** Phần mềm ở shop gọi `/sync/*`; `referenceId` = id ở bảng `sync_writes`. */
+    API = 'api',
 }
 
 /** `reasonCode` được phép chọn khi nhập kho thủ công qua API. */

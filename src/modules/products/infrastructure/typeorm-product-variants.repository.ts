@@ -104,6 +104,13 @@ export class TypeOrmProductVariantsRepository extends ProductVariantsRepository 
         return this.findOneWithLiveProduct('variant.barcode = :code', barcode);
     }
 
+    findBarcodeOwner(barcode: string, excludeId?: string): Promise<ProductVariant | null> {
+        return this.repo.findOne({
+            where: excludeId ? { barcode, id: Not(excludeId) } : { barcode },
+            relations: { product: true },
+        });
+    }
+
     /**
      * Xoá mềm sản phẩm KHÔNG xoá biến thể con, nên phải inner join + lọc sản phẩm
      * chưa xoá — nếu không, quét tem cũ của sản phẩm đã gỡ vẫn ra hàng (với

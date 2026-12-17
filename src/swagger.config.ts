@@ -49,9 +49,10 @@ const toExternalDocument = (document: OpenAPIObject): OpenAPIObject => {
             ...document.info,
             title: 'D-Tech Sync API',
             description:
-                'API chỉ đọc để sổ bán hàng ở shop lấy đơn hàng, sản phẩm, tồn kho. ' +
+                'API để phần mềm ở shop lấy đơn hàng, sản phẩm, tồn kho; tạo sản phẩm nháp và ' +
+                'nhập / xuất kho (cần key có quyền ghi). ' +
                 `Gửi khoá ở header \`${API_KEY_HEADER}\`, tối đa 60 request/phút. ` +
-                'Dữ liệu mới xuất hiện sau khoảng 30 giây.',
+                'Dữ liệu mới xuất hiện ở các feed sau khoảng 30 giây.',
         },
         components: {
             schemas: Object.fromEntries(Object.entries(schemas).filter(([name]) => used.has(name))),

@@ -41,7 +41,9 @@ export class ApiKeysService {
                 name: dto.name,
                 prefix,
                 keyHash,
-                scopes: [ApiKeyScope.SYNC_READ],
+                scopes: dto.canWrite
+                    ? [ApiKeyScope.SYNC_READ, ApiKeyScope.SYNC_WRITE]
+                    : [ApiKeyScope.SYNC_READ],
                 expiresAt,
                 createdById,
             }),
@@ -63,7 +65,7 @@ export class ApiKeysService {
         plainKey: string | undefined,
         scope: ApiKeyScope,
         ip: string | null,
-    ): Promise<void> {
+    ): Promise<ApiKey> {
         if (!plainKey) throw new UnauthorizedException('Thiếu API key (header X-API-Key)');
 
         const apiKey = await this.repository.findByHash(hashApiKey(plainKey));
@@ -86,6 +88,7 @@ export class ApiKeysService {
             );
         }
         await this.touch(apiKey, ip);
+        return apiKey;
     }
 
     private async touch(apiKey: ApiKey, ip: string | null): Promise<void> {

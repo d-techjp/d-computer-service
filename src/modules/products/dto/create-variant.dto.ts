@@ -18,6 +18,7 @@ import {
 } from 'class-validator';
 import {
     toBoolean,
+    toNullableUpperTrimmed,
     toStringArray,
     toTrimmed,
     toUpperTrimmed,
@@ -51,12 +52,17 @@ export class CreateVariantDto {
     @Matches(SKU_RULE, { message: SKU_MESSAGE })
     sku: string;
 
-    @ApiPropertyOptional({ example: '8935001234567' })
-    @Transform(toUpperTrimmed)
+    @ApiPropertyOptional({
+        type: String,
+        example: '4901234567894',
+        nullable: true,
+        description: 'Mã vạch JAN/EAN trên hộp. Gửi null hoặc chuỗi rỗng để xoá',
+    })
+    @Transform(toNullableUpperTrimmed)
     @IsString()
     @MaxLength(64)
     @IsOptional()
-    barcode?: string;
+    barcode?: string | null;
 
     @ApiProperty({ example: 15990000 })
     @Type(() => Number)

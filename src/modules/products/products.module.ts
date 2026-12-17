@@ -14,6 +14,7 @@ import { ProductOptionsService } from './application/product-options.service';
 import { ProductVariantsService } from './application/product-variants.service';
 import { ProductsService } from './application/products.service';
 import { SkuSuggestionService } from './application/sku-suggestion.service';
+import { VariantBarcodeService } from './application/variant-barcode.service';
 import { VariantLookupService } from './application/variant-lookup.service';
 import { ClientProductsController } from './client/client-products.controller';
 import { ClientProductsService } from './client/client-products.service';
@@ -64,6 +65,7 @@ import { TypeOrmProductsRepository } from './infrastructure/typeorm-products.rep
         ProductVariantsService,
         ProductOptionsService,
         ProductBundlesService,
+        VariantBarcodeService,
         VariantLookupService,
         SkuSuggestionService,
         ClientProductsService,
@@ -80,6 +82,12 @@ import { TypeOrmProductsRepository } from './infrastructure/typeorm-products.rep
         },
     ],
     // Chỉ export service lõi — module khác dùng nghiệp vụ chung, không dùng bản siết cho storefront
-    exports: [ProductsService, ProductVariantsService, ProductBundlesService],
+    exports: [
+        ProductsService,
+        ProductVariantsService,
+        ProductBundlesService,
+        SkuSuggestionService,
+        VariantLookupService,
+    ],
 })
 export class ProductsModule {}

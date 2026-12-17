@@ -25,6 +25,7 @@ import type { ProductOptionValue } from '../entities/product-option-value.entity
 import { BundleInventoryPolicy, ProductVariant } from '../entities/product-variant.entity';
 import { Product, ProductType } from '../entities/product.entity';
 import { ProductBundlesService } from './product-bundles.service';
+import { VariantBarcodeService } from './variant-barcode.service';
 
 const LOW_STOCK_LIMIT = 50;
 
@@ -43,6 +44,7 @@ export class ProductVariantsService {
         private readonly bundlesService: ProductBundlesService,
         private readonly uploadsService: UploadsService,
         private readonly inventoryService: InventoryService,
+        private readonly barcodeService: VariantBarcodeService,
     ) {}
 
     /**
@@ -56,6 +58,7 @@ export class ProductVariantsService {
         inputs: CreateVariantDto[],
     ): Promise<ProductVariant[]> {
         this.assertSkusUniqueWithinBatch(inputs);
+        await this.barcodeService.assertAvailable(inputs);
         for (const input of inputs) {
             await this.assertSkuAvailable(input.sku);
             this.assertPriceConsistent(input.price, input.compareAtPrice);
@@ -93,6 +96,7 @@ export class ProductVariantsService {
         const product = await this.findProductOrFail(productId);
 
         await this.assertSkuAvailable(dto.sku);
+        await this.barcodeService.assertAvailable([dto]);
         this.assertPriceConsistent(dto.price, dto.compareAtPrice);
         this.assertBundlePolicy(product.productType, dto.bundleInventoryPolicy);
 
@@ -130,6 +134,7 @@ export class ProductVariantsService {
         const variant = await this.findOne(id);
 
         if (dto.sku && dto.sku !== variant.sku) await this.assertSkuAvailable(dto.sku, id);
+        await this.barcodeService.assertAvailable([{ id, barcode: dto.barcode }]);
         this.assertPriceConsistent(
             dto.price ?? variant.price,
             dto.compareAtPrice ?? variant.compareAtPrice,
@@ -179,6 +184,7 @@ export class ProductVariantsService {
 
         const targets = this.resolveBulkTargets(productId, items, byId);
         await this.assertBulkSkusAvailable(targets);
+        await this.barcodeService.assertAvailable(items);
         this.assertAtMostOneDefault(items);
 
         // Xem lý do "clear trước, save sau" ở `create()`. Chạy trước vòng lặp vì

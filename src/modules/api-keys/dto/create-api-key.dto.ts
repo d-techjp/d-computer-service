@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsISO8601, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsISO8601, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { toTrimmed } from '../../../common/transformers/transform.helpers';
 
 export class CreateApiKeyDto {
@@ -19,4 +19,12 @@ export class CreateApiKeyDto {
     @IsISO8601({ strict: true })
     @IsOptional()
     expiresAt?: string | null;
+
+    @ApiPropertyOptional({
+        default: false,
+        description: 'true = key được tạo sản phẩm nháp và nhập / xuất kho, ngoài quyền đọc',
+    })
+    @IsBoolean()
+    @IsOptional()
+    canWrite?: boolean;
 }

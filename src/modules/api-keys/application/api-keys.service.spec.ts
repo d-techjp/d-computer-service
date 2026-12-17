@@ -81,6 +81,16 @@ describe('ApiKeysService.create', () => {
         expect(created).not.toHaveProperty('keyHash');
     });
 
+    it('mặc định chỉ đọc, quyền ghi phải chọn riêng', async () => {
+        const { service, repository } = setup();
+        await service.create({ name: 'a' }, 'user-1');
+        await service.create({ name: 'b', canWrite: true }, 'user-1');
+        expect(repository.save.mock.calls.map(([key]) => key.scopes)).toEqual([
+            [ApiKeyScope.SYNC_READ],
+            [ApiKeyScope.SYNC_READ, ApiKeyScope.SYNC_WRITE],
+        ]);
+    });
+
     it('từ chối ngày hết hạn trong quá khứ', async () => {
         const { service } = setup();
         await expect(

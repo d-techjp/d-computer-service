@@ -25,7 +25,7 @@ export class AdminApiKeysController {
     @Post()
     @LogActivity({ action: ActivityAction.CREATE, resource: 'api_key' })
     @ApiOperation({
-        summary: 'Tạo API key chỉ đọc cho máy shop',
+        summary: 'Tạo API key cho máy shop (mặc định chỉ đọc)',
         description: 'Trường `key` chỉ trả về đúng một lần ở response này.',
     })
     @ApiCreatedResponse({ type: CreatedApiKeyDto })

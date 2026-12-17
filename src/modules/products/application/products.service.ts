@@ -312,7 +312,8 @@ export class ProductsService {
             .map((spec, index) => ({ ...spec, position: index }));
     }
 
-    private async resolveSlug(source: string, excludeId?: string): Promise<string> {
+    /** Slug duy nhất từ `source`; trùng thì nối hậu tố -2, -3, ... */
+    async resolveSlug(source: string, excludeId?: string): Promise<string> {
         const base = slugify(source);
         if (!base) throw new BadRequestException('Không tạo được slug hợp lệ từ tên sản phẩm');
 

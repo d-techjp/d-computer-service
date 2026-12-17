@@ -6,7 +6,7 @@ import { SyncService } from './application/sync.service';
 import { SyncInventoryPageDto, SyncOrderPageDto, SyncProductPageDto } from './dto/sync-page.dto';
 import { SyncQueryDto } from './dto/sync-query.dto';
 
-/** Cho phần mềm sổ bán hàng ở shop kéo dữ liệu về. Chỉ đọc, xác thực bằng `X-API-Key`. */
+/** Cho phần mềm sổ bán hàng ở shop kéo dữ liệu về. Feed chỉ đọc, xác thực bằng `X-API-Key`. */
 @ApiTags('Sync')
 @Controller('sync')
 @ApiKeyAuth(ApiKeyScope.SYNC_READ)
