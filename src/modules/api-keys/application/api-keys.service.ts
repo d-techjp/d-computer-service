@@ -65,11 +65,14 @@ export class ApiKeysService {
         plainKey: string | undefined,
         scope: ApiKeyScope,
         ip: string | null,
+        /** Gọi ngay khi nhận ra key, trước các bước có thể chặn (thu hồi, scope, 429). */
+        onIdentified?: (apiKey: ApiKey) => void,
     ): Promise<ApiKey> {
         if (!plainKey) throw new UnauthorizedException('Thiếu API key (header X-API-Key)');
 
         const apiKey = await this.repository.findByHash(hashApiKey(plainKey));
         if (!apiKey) throw new UnauthorizedException('API key không hợp lệ');
+        onIdentified?.(apiKey);
 
         const status = resolveApiKeyStatus(apiKey);
         if (status === ApiKeyStatus.REVOKED) {

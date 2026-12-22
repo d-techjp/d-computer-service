@@ -51,6 +51,13 @@ describe('MetricsService', () => {
         expect(output).toContain('dcs_mail_sent_total{outcome="skipped"} 0');
     });
 
+    it('đếm request API key theo key / route / mã', async () => {
+        metrics.apiKeyRequest('dcs_live_ab12', '/api/v1/sync/orders', '429');
+        expect(await metrics.render()).toContain(
+            'dcs_api_key_requests_total{key="dcs_live_ab12",route="/api/v1/sync/orders",status_code="429"} 1',
+        );
+    });
+
     it('mỗi instance có registry riêng, không cộng dồn sang nhau', async () => {
         metrics.stripeRefund('error');
         const other = new MetricsService();

@@ -63,6 +63,21 @@ export function levelForStatus(statusCode: number, error?: Error): 'error' | 'wa
  * Log JSON một dòng/sự kiện để Alloy → Loki tách field được; dev thì in dạng dễ đọc.
  * `pino-pretty` chỉ là devDependency (image prod đã prune) nên chỉ bật đúng ở `development`.
  */
+/**
+ * Trường gắn thêm vào log của request. pino-http gọi lại lúc response xong: khi đó guard đã gắn
+ * `user` (đăng nhập) hoặc `apiKeyPrefix` (máy khách dùng API key, có cả khi bị chặn 403/429).
+ */
+export function requestProps(req: IncomingMessage): Record<string, string> {
+    const { user, apiKeyPrefix } = req as IncomingMessage & {
+        user?: AuthenticatedUser;
+        apiKeyPrefix?: string;
+    };
+    return {
+        ...(user ? { userId: user.id } : {}),
+        ...(apiKeyPrefix ? { apiKey: apiKeyPrefix } : {}),
+    };
+}
+
 export function buildLoggerParams(env: string, level: LogLevel): Params {
     return {
         pinoHttp: {
@@ -80,11 +95,7 @@ export function buildLoggerParams(env: string, level: LogLevel): Params {
             quietReqLogger: true,
             autoLogging: { ignore: (req) => isSilentPath(req.url) },
             customLogLevel: (_req, res, error) => levelForStatus(res.statusCode, error),
-            // Gọi lại lúc response xong: khi đó guard đã gắn `req.user`
-            customProps: (req) => {
-                const user = (req as IncomingMessage & { user?: AuthenticatedUser }).user;
-                return user ? { userId: user.id } : {};
-            },
+            customProps: requestProps,
             serializers: {
                 req: (req: { id: unknown; method: string; url: string }) => ({
                     id: req.id,

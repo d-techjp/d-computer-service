@@ -58,6 +58,17 @@ export class MetricsService implements OnModuleInit {
         registers: [this.registry],
     });
 
+    /**
+     * Request của máy khách dùng API key (/sync/*), theo key. Nhãn `key` là prefix công khai
+     * (trang admin hiển thị đúng chuỗi này) — số key do admin tạo nên tập giá trị nhỏ.
+     */
+    private readonly apiKeyRequests = new Counter({
+        name: 'dcs_api_key_requests_total',
+        help: 'Request gọi bằng API key, theo key / route / mã trạng thái',
+        labelNames: ['key', 'route', 'status_code'] as const,
+        registers: [this.registry],
+    });
+
     constructor() {
         this.initZeroSeries();
     }
@@ -111,5 +122,9 @@ export class MetricsService implements OnModuleInit {
 
     mail(outcome: MailOutcome): void {
         this.mailSent.inc({ outcome });
+    }
+
+    apiKeyRequest(key: string, route: string, statusCode: string): void {
+        this.apiKeyRequests.inc({ key, route, status_code: statusCode });
     }
 }

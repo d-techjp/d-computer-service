@@ -68,6 +68,24 @@ describe('ApiKeysService.authenticate', () => {
             status: HttpStatus.TOO_MANY_REQUESTS,
         });
     });
+
+    it('báo key đã nhận ra cả khi sau đó bị chặn, để biết request 429/403 là của máy nào', async () => {
+        const { service } = setup({}, false);
+        const onIdentified = jest.fn();
+        await expect(
+            service.authenticate(plainKey, ApiKeyScope.SYNC_READ, null, onIdentified),
+        ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
+        expect(onIdentified).toHaveBeenCalledWith(expect.objectContaining({ prefix }));
+    });
+
+    it('không báo gì khi key sai', async () => {
+        const { service } = setup();
+        const onIdentified = jest.fn();
+        await expect(
+            service.authenticate('dcs_live_sai', ApiKeyScope.SYNC_READ, null, onIdentified),
+        ).rejects.toMatchObject({ status: HttpStatus.UNAUTHORIZED });
+        expect(onIdentified).not.toHaveBeenCalled();
+    });
 });
 
 describe('ApiKeysService.create', () => {

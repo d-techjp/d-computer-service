@@ -1,9 +1,11 @@
+import type { IncomingMessage } from 'node:http';
 import { Writable } from 'node:stream';
 import pino from 'pino';
 import {
     isSilentPath,
     levelForStatus,
     REDACTED_PATHS,
+    requestProps,
     resolveRequestId,
     stripQuery,
 } from './logger.config';
@@ -21,6 +23,15 @@ describe('logger.config', () => {
             expect(resolveRequestId('')).toMatch(uuid);
             expect(resolveRequestId('a b\nfake-log-line')).toMatch(uuid);
             expect(resolveRequestId('x'.repeat(65))).toMatch(uuid);
+        });
+    });
+
+    it('requestProps gắn userId / apiKey nếu guard đã nhận ra người gọi', () => {
+        const req = (extra: object) => extra as IncomingMessage;
+        expect(requestProps(req({}))).toEqual({});
+        expect(requestProps(req({ user: { id: 'u-1' } }))).toEqual({ userId: 'u-1' });
+        expect(requestProps(req({ apiKeyPrefix: 'dcs_live_ab12' }))).toEqual({
+            apiKey: 'dcs_live_ab12',
         });
     });
 

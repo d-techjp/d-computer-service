@@ -7,8 +7,12 @@ import type { ApiKeyScope } from '../enums/api-key.enum';
 export const API_KEY_SCOPE_KEY = 'apiKeyScope';
 export const API_KEY_HEADER = 'X-API-Key';
 
-/** Request đã qua `ApiKeyGuard` — lấy id bằng `@CurrentApiKeyId()`. */
-export type RequestWithApiKey = Request & { apiKeyId?: string };
+/**
+ * Request đã qua `ApiKeyGuard` — lấy id bằng `@CurrentApiKeyId()`.
+ * `apiKeyPrefix` (phần công khai của key, admin cũng thấy) có từ lúc nhận ra key, kể cả khi sau
+ * đó bị chặn 403/429: metrics và log dùng nó để biết request bị chặn là của máy nào.
+ */
+export type RequestWithApiKey = Request & { apiKeyId?: string; apiKeyPrefix?: string };
 
 /** Chỉ gắn qua `@ApiKeyAuth(scope)`. */
 @Injectable()
@@ -31,6 +35,7 @@ export class ApiKeyGuard implements CanActivate {
             request.get(API_KEY_HEADER)?.trim(),
             scope,
             request.ip?.slice(0, 64) ?? null,
+            (identified) => (request.apiKeyPrefix = identified.prefix),
         );
         request.apiKeyId = apiKey.id;
         return true;

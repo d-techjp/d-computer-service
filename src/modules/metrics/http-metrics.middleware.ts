@@ -1,5 +1,6 @@
 import { Injectable, type NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
+import type { RequestWithApiKey } from '../api-keys/guards/api-key.guard';
 import { MetricsService } from './application/metrics.service';
 import { routeLabel } from './application/route-label';
 
@@ -15,14 +16,16 @@ export class HttpMetricsMiddleware implements NestMiddleware {
         const startedAt = process.hrtime.bigint();
         res.once('finish', () => {
             const seconds = Number(process.hrtime.bigint() - startedAt) / 1e9;
+            const route = routeLabel(req);
+            const statusCode = String(res.statusCode);
             this.metrics.observeHttp(
-                {
-                    method: req.method,
-                    route: routeLabel(req),
-                    status_code: String(res.statusCode),
-                },
+                { method: req.method, route, status_code: statusCode },
                 seconds,
             );
+
+            // Lúc response xong guard đã chạy: có prefix là request của máy khách dùng API key
+            const apiKey = (req as RequestWithApiKey).apiKeyPrefix;
+            if (apiKey) this.metrics.apiKeyRequest(apiKey, route, statusCode);
         });
         next();
     }
