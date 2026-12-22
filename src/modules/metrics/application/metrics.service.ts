@@ -1,9 +1,12 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { collectDefaultMetrics, Counter, Histogram, Registry } from 'prom-client';
+import { ORDER_STATUS_TRANSITIONS, OrderChannel, OrderSource } from '../../orders/enums/order.enum';
 
 export type HttpLabels = { method: string; route: string; status_code: string };
-export type RefundOutcome = 'ok' | 'error';
-export type MailOutcome = 'sent' | 'failed' | 'skipped';
+const REFUND_OUTCOMES = ['ok', 'error'] as const;
+export type RefundOutcome = (typeof REFUND_OUTCOMES)[number];
+const MAIL_OUTCOMES = ['sent', 'failed', 'skipped'] as const;
+export type MailOutcome = (typeof MAIL_OUTCOMES)[number];
 
 /** Bucket theo cảm nhận người dùng: < 100ms nhanh, > 2.5s là chậm rõ. */
 const HTTP_BUCKETS = [0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
@@ -54,6 +57,28 @@ export class MetricsService implements OnModuleInit {
         labelNames: ['outcome'] as const,
         registers: [this.registry],
     });
+
+    constructor() {
+        this.initZeroSeries();
+    }
+
+    /**
+     * Tạo sẵn mọi series ở giá trị 0. Series sinh ra lúc đếm lần đầu đã mang giá trị 1, và
+     * increase()/rate() của Prometheus coi mẫu đầu tiên là mốc nên bỏ qua đúng lần đếm đó
+     * (đơn đầu tiên sau mỗi lần deploy sẽ không hiện trên dashboard, cảnh báo không kêu).
+     */
+    private initZeroSeries(): void {
+        for (const channel of Object.values(OrderChannel)) {
+            for (const source of Object.values(OrderSource)) {
+                this.ordersPlaced.inc({ channel, source }, 0);
+            }
+        }
+        for (const [from, targets] of Object.entries(ORDER_STATUS_TRANSITIONS)) {
+            for (const to of targets) this.orderStatusChanges.inc({ from, to }, 0);
+        }
+        for (const outcome of REFUND_OUTCOMES) this.stripeRefunds.inc({ outcome }, 0);
+        for (const outcome of MAIL_OUTCOMES) this.mailSent.inc({ outcome }, 0);
+    }
 
     /** CPU/RAM/event loop/GC của Node — bật ở đây (không ở constructor) để unit test không chạy nền. */
     onModuleInit(): void {

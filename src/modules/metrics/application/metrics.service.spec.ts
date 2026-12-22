@@ -38,9 +38,22 @@ describe('MetricsService', () => {
         expect(output).toContain('dcs_mail_sent_total{outcome="failed"} 1');
     });
 
+    it('tạo sẵn series ở 0 để Prometheus không bỏ qua lần đếm đầu tiên', async () => {
+        const output = await metrics.render();
+        expect(output).toContain('dcs_orders_placed_total{channel="online",source="website"} 0');
+        expect(output).toContain('dcs_orders_placed_total{channel="in_store",source="facebook"} 0');
+        expect(output).toContain('dcs_order_status_changes_total{from="pending",to="confirmed"} 0');
+        expect(output).toContain(
+            'dcs_order_status_changes_total{from="completed",to="refunded"} 0',
+        );
+        expect(output).not.toContain('from="cancelled"');
+        expect(output).toContain('dcs_stripe_refunds_total{outcome="error"} 0');
+        expect(output).toContain('dcs_mail_sent_total{outcome="skipped"} 0');
+    });
+
     it('mỗi instance có registry riêng, không cộng dồn sang nhau', async () => {
         metrics.stripeRefund('error');
         const other = new MetricsService();
-        expect(await other.render()).not.toContain('dcs_stripe_refunds_total{outcome="error"}');
+        expect(await other.render()).toContain('dcs_stripe_refunds_total{outcome="error"} 0');
     });
 });
