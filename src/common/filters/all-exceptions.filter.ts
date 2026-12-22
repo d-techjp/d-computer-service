@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { QueryFailedError } from 'typeorm';
+import { stripQuery } from '../../config/logger.config';
 
 interface ErrorBody {
     success: false;
@@ -54,13 +55,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
             timestamp: new Date().toISOString(),
         };
 
+        // Log không kèm query string: có thể chứa token (đặt lại mật khẩu, session Stripe)
+        const logPath = stripQuery(request.originalUrl);
         if (status >= SERVER_ERROR_THRESHOLD) {
             this.logger.error(
-                `${request.method} ${request.originalUrl} -> ${status}: ${message}`,
+                `${request.method} ${logPath} -> ${status}: ${message}`,
                 exception instanceof Error ? exception.stack : undefined,
             );
         } else {
-            this.logger.warn(`${request.method} ${request.originalUrl} -> ${status}: ${message}`);
+            this.logger.warn(`${request.method} ${logPath} -> ${status}: ${message}`);
         }
 
         response.status(status).json(body);

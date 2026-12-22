@@ -1,4 +1,5 @@
 import * as Joi from 'joi';
+import { LOG_LEVELS } from './logger.config';
 
 /**
  * Fail-fast khi thiếu/không hợp lệ biến môi trường: app sẽ không boot nếu cấu hình sai.
@@ -10,6 +11,11 @@ export const envValidationSchema = Joi.object({
     PORT: Joi.number().port().default(3000),
     API_PREFIX: Joi.string().default('api'),
     API_VERSION: Joi.string().default('v1'),
+    LOG_LEVEL: Joi.string()
+        .valid(...LOG_LEVELS)
+        .allow(''),
+    // Cổng nội bộ cho Prometheus scrape; 0 = tắt
+    METRICS_PORT: Joi.number().port().default(9464),
 
     DB_URL: Joi.string().required(),
     DB_RUN_MIGRATIONS: Joi.boolean().truthy('1').falsy('0').default(false),

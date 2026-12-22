@@ -16,6 +16,14 @@ export const configuration = () => ({
         port: toInt(process.env.PORT, 3000),
         apiPrefix: process.env.API_PREFIX ?? 'api',
         apiVersion: process.env.API_VERSION ?? 'v1',
+        // Để trống thì theo môi trường: production = info, còn lại = debug
+        logLevel:
+            process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
+    },
+    metrics: {
+        // Server /metrics riêng cho Prometheus, KHÔNG publish ra host (khác cổng API public).
+        // 0 = tắt.
+        port: toInt(process.env.METRICS_PORT, 9464),
     },
     database: {
         url:

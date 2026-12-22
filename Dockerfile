@@ -26,7 +26,8 @@ COPY --from=build /app/package.json ./package.json
 
 USER node
 
-EXPOSE 3030
+# 9464: /metrics cho Prometheus — chỉ trong network Docker, không publish ra host
+EXPOSE 3030 9464
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD node -e "require('http').get('http://127.0.0.1:'+(process.env.PORT||3030)+'/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"

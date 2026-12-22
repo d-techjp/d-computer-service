@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
+import { MetricsService } from '../../metrics/application/metrics.service';
 
 const TERMINAL_ERROR_MESSAGES: Record<string, string> = {
     terminal_reader_offline: 'Máy POS đang offline — kiểm tra nguồn và kết nối mạng của máy',
@@ -28,7 +29,10 @@ export class StripeGateway {
     private readonly webhookSecret: string;
     private readonly secretKey: string;
 
-    constructor(configService: ConfigService) {
+    constructor(
+        configService: ConfigService,
+        private readonly metrics: MetricsService,
+    ) {
         const secretKey = configService.get<string>('stripe.secretKey', '');
         this.secretKey = secretKey;
         this.webhookSecret = configService.get<string>('stripe.webhookSecret', '');
@@ -68,13 +72,24 @@ export class StripeGateway {
      * Idempotency key theo PaymentIntent: webhook gửi lại hay trang success gọi
      * trùng lúc cũng chỉ ra đúng một lần hoàn tiền.
      */
+    /**
+     * Chỉ dùng cho hoàn tiền TỰ ĐỘNG (đơn huỷ/hết hàng khi tiền mới về) — hoàn tay làm trên
+     * Stripe Dashboard. Đếm ở đây vì cả checkout lẫn POS đều đi qua hàm này.
+     */
     async refundPaymentIntent(paymentIntentId: string): Promise<Stripe.Refund> {
-        return this.call('hoàn tiền', () =>
-            this.requireClient().refunds.create(
-                { payment_intent: paymentIntentId },
-                { idempotencyKey: `refund-${paymentIntentId}` },
-            ),
-        );
+        try {
+            const refund = await this.call('hoàn tiền', () =>
+                this.requireClient().refunds.create(
+                    { payment_intent: paymentIntentId },
+                    { idempotencyKey: `refund-${paymentIntentId}` },
+                ),
+            );
+            this.metrics.stripeRefund('ok');
+            return refund;
+        } catch (error) {
+            this.metrics.stripeRefund('error');
+            throw error;
+        }
     }
 
     // -----------------------------------------------------------------------

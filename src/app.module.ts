@@ -2,6 +2,7 @@ import { ClassSerializerInterceptor, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { LoggerModule } from 'nestjs-pino';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
@@ -11,6 +12,7 @@ import { ActivityLogInterceptor } from './common/interceptors/activity-log.inter
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { configuration } from './config/configuration';
 import { envValidationSchema } from './config/env.validation';
+import { buildLoggerParams, type LogLevel } from './config/logger.config';
 import { buildDataSourceOptions, type DatabaseConfig } from './config/typeorm.config';
 import { ActivityLogsModule } from './modules/activity-logs/activity-logs.module';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
@@ -31,6 +33,7 @@ import { HealthModule } from './modules/health/health.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { ContactModule } from './modules/contact/contact.module';
 import { MailModule } from './modules/mail/mail.module';
+import { MetricsModule } from './modules/metrics/metrics.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
@@ -51,6 +54,14 @@ import { RedisModule } from './redis/redis.module';
             validationSchema: envValidationSchema,
             validationOptions: { abortEarly: false },
         }),
+        LoggerModule.forRootAsync({
+            inject: [ConfigService],
+            useFactory: (configService: ConfigService) =>
+                buildLoggerParams(
+                    configService.get<string>('app.env', 'development'),
+                    configService.get<LogLevel>('app.logLevel', 'info'),
+                ),
+        }),
         TypeOrmModule.forRootAsync({
             inject: [ConfigService],
             useFactory: (configService: ConfigService) => ({
@@ -62,6 +73,7 @@ import { RedisModule } from './redis/redis.module';
 
         RedisModule,
         EventEmitterModule.forRoot(),
+        MetricsModule,
 
         ActivityLogsModule,
         AuthModule,

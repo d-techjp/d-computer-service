@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
+import { MetricsService } from '../../metrics/application/metrics.service';
 
 export interface OutgoingMail {
     to: string | string[];
@@ -29,7 +30,10 @@ export class MailSender {
     private readonly client: Resend | null;
     private readonly from: string;
 
-    constructor(configService: ConfigService) {
+    constructor(
+        configService: ConfigService,
+        private readonly metrics: MetricsService,
+    ) {
         const apiKey = configService.get<string>('mail.resendApiKey', '');
         this.from = configService.get<string>('mail.from', '');
         this.client = apiKey && this.from ? new Resend(apiKey) : null;
@@ -46,6 +50,7 @@ export class MailSender {
     async send(mail: OutgoingMail): Promise<boolean> {
         if (!this.client) {
             this.logger.debug(`Bỏ qua email "${mail.subject}" — chưa cấu hình Resend`);
+            this.metrics.mail('skipped');
             return false;
         }
 
@@ -65,13 +70,16 @@ export class MailSender {
                 this.logger.error(
                     `Gửi email "${mail.subject}" lỗi: [${error.name}] ${error.message}`,
                 );
+                this.metrics.mail('failed');
                 return false;
             }
+            this.metrics.mail('sent');
             return true;
         } catch (error) {
             this.logger.error(
                 `Gửi email "${mail.subject}" lỗi: ${error instanceof Error ? error.message : String(error)}`,
             );
+            this.metrics.mail('failed');
             return false;
         }
     }
