@@ -24,10 +24,16 @@ groups:
             annotations:
                 summary: 'API p95 = {{ $value | humanizeDuration }} trong 10 phút'
 
-          # Stripe gửi lại khi nhận 5xx, nhưng lỗi kéo dài là đơn online kẹt ở awaiting_payment
+          # Stripe gửi lại khi nhận 5xx, nhưng lỗi kéo dài là đơn online kẹt ở awaiting_payment.
+          # Vế `unless ... offset`: series 5xx sinh ra lúc lỗi đầu tiên đã mang giá trị 1 nên increase()
+          # không thấy; series có bây giờ mà 10 phút trước chưa có = vừa lỗi lần đầu.
           - alert: StripeWebhookFailing
             expr: |
                 sum(increase(http_request_duration_seconds_count{job="d-computer-service", route=~".*/payments/stripe/webhook", status_code=~"5.."}[10m])) > 0
+                or (
+                  sum(http_request_duration_seconds_count{job="d-computer-service", route=~".*/payments/stripe/webhook", status_code=~"5.."})
+                  unless sum(http_request_duration_seconds_count{job="d-computer-service", route=~".*/payments/stripe/webhook", status_code=~"5.."} offset 10m)
+                )
             labels:
                 severity: critical
             annotations:

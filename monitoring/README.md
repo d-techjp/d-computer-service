@@ -46,6 +46,20 @@ node-exporter, cAdvisor, postgres-exporter, redis-exporter, blackbox.
 **Thứ tự deploy:** deploy backend có `METRICS_PORT` trước (push `main` = deploy production), rồi mới
 dựng/cập nhật stack này; ngược lại Prometheus sẽ báo `TargetDown` cho job `d-computer-service`.
 
+## Dashboard
+
+Folder **D-Tech** trong Grafana, nạp từ `grafana/dashboards/*.json`:
+
+- **D-Tech · Tổng quan**: website UP/DOWN, cảnh báo đang bật, hạn SSL, backup gần nhất; API (request
+  theo mã, tỉ lệ 5xx, độ trễ, route chậm/lỗi); đơn mới theo kênh/nguồn, email, hoàn tiền tự động;
+  RAM/CPU/event loop của Node; log lỗi của backend.
+- **D-Tech · Hạ tầng**: CPU/RAM/disk/mạng VPS, RAM/CPU từng container, PostgreSQL, Redis, probe website.
+
+Số đơn/email chỉ đếm từ lúc backend có metrics, và panel trống cho tới khi có sự kiện đầu tiên.
+Dashboard khoá sửa trên UI: sửa trong `grafana/build_dashboards.py`, chạy
+`python3 monitoring/grafana/build_dashboards.py`, commit cả JSON rồi rsync lên VPS (Grafana tự nạp
+trong ~10 giây, không cần restart).
+
 ## Deploy lần đầu
 
 ### 1. Chuẩn bị trên VPS
@@ -59,9 +73,17 @@ cd /var/www/dcs-monitoring && cp .env.example .env && chmod 600 .env   # rồi �
 
 ### 2. User Postgres chỉ để giám sát
 
+Chạy trong `/var/www/dcs-monitoring` sau khi đã có `.env`. Mật khẩu sinh dạng hex: ký tự `!` làm bash
+báo `event not found`, còn `@ : / ?` làm hỏng URL của `PG_EXPORTER_DSN`. Mật khẩu chỉ nằm trong `.env`.
+
 ```bash
-docker exec -it smsf-db psql -U postgres -c "CREATE USER dcs_monitor WITH PASSWORD '<mật khẩu mạnh>';"
-docker exec -it smsf-db psql -U postgres -c "GRANT pg_monitor TO dcs_monitor;"
+PW=$(openssl rand -hex 24)
+PGU=$(docker exec smsf-db printenv POSTGRES_USER)   # superuser không phải "postgres" (hiện là admin)
+docker exec smsf-db psql -U "$PGU" -d postgres -c "CREATE USER dcs_monitor WITH PASSWORD '$PW';"   # đã có → ALTER USER
+docker exec smsf-db psql -U "$PGU" -d postgres -c "GRANT pg_monitor TO dcs_monitor;"
+sed -i "s|^PG_EXPORTER_DSN=.*|PG_EXPORTER_DSN=postgresql://dcs_monitor:${PW}@smsf-db:5432/d_computer_service?sslmode=disable|" .env
+unset PW PGU
+grep -c '^PG_EXPORTER_DSN=postgresql://dcs_monitor:[0-9a-f]\{48\}@' .env   # ra 1 là đúng
 ```
 
 ### 3. Cho backup báo thành công
