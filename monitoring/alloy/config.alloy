@@ -1,0 +1,81 @@
+// Log mọi container trên VPS → Loki, gắn nhãn container / compose project / service.
+
+discovery.docker "containers" {
+	host             = "unix:///var/run/docker.sock"
+	refresh_interval = "30s"
+}
+
+discovery.relabel "containers" {
+	targets = []
+
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(.*)"
+		target_label  = "container"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+		target_label  = "compose_project"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "service"
+	}
+
+	// stdout/stderr để lọc nhanh lỗi của app ghi ra stderr
+	rule {
+		source_labels = ["__meta_docker_container_log_stream"]
+		target_label  = "stream"
+	}
+}
+
+loki.source.docker "containers" {
+	host          = "unix:///var/run/docker.sock"
+	targets       = discovery.docker.containers.targets
+	relabel_rules = discovery.relabel.containers.rules
+	forward_to    = [loki.process.app.receiver]
+}
+
+// Backend log JSON (pino): `level` thành nhãn để lọc nhanh lỗi; `reqId` để ở structured metadata
+// (không làm nhãn: mỗi request một giá trị sẽ làm nổ số stream của Loki) — vẫn tìm được bằng
+// {container="d-computer-service"} | reqId="...".
+loki.process "app" {
+	stage.match {
+		selector = "{container=\"d-computer-service\"}"
+
+		stage.json {
+			expressions = { level = "level", reqId = "reqId" }
+		}
+
+		stage.labels {
+			values = { level = "" }
+		}
+
+		stage.structured_metadata {
+			values = { reqId = "" }
+		}
+	}
+
+	forward_to = [loki.write.default.receiver]
+}
+
+// Log của backup pg_dump chạy bằng cron trên host
+local.file_match "backup" {
+	path_targets = [{
+		__path__ = "/var/log/host/backup-dcs.log",
+		job      = "backup-dcs",
+	}]
+}
+
+loki.source.file "backup" {
+	targets    = local.file_match.backup.targets
+	forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}

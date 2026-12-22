@@ -1,0 +1,26 @@
+# __TELEGRAM_*__ được thay bằng biến môi trường lúc container khởi động (xem docker-compose.yml).
+route:
+    receiver: telegram
+    group_by: [alertname, severity]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+    routes:
+        # Lỗi nghiêm trọng thì nhắc lại dày hơn
+        - matchers: [severity="critical"]
+          receiver: telegram
+          repeat_interval: 1h
+
+# Site chết thì đừng báo thêm "chậm" cho cùng URL
+inhibit_rules:
+    - source_matchers: [alertname="SiteDown"]
+      target_matchers: [alertname="SiteSlow"]
+      equal: [instance]
+
+receivers:
+    - name: telegram
+      telegram_configs:
+          - bot_token: '__TELEGRAM_BOT_TOKEN__'
+            chat_id: __TELEGRAM_CHAT_ID__
+            parse_mode: HTML
+            send_resolved: true

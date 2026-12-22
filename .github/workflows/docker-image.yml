@@ -6,11 +6,13 @@ on:
     paths-ignore:
       - "**.md"
       - ".claude/**"
+      - "monitoring/**"
   pull_request:
     branches: [ "main" ]
     paths-ignore:
       - "**.md"
       - ".claude/**"
+      - "monitoring/**"
 
 jobs:
   build:

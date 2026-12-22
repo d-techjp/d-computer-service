@@ -1,0 +1,10 @@
+groups:
+    - name: backup-log
+      rules:
+          # Bổ sung cho BackupStale bên Prometheus: báo ngay khi script in lỗi, không đợi 26h
+          - alert: BackupScriptError
+            expr: sum(count_over_time({job="backup-dcs"} |~ "(?i)error|failed|fatal" [1h])) > 0
+            labels:
+                severity: critical
+            annotations:
+                summary: 'backup-dcs.sh ghi lỗi trong 1 giờ qua, xem log job="backup-dcs" trên Grafana'

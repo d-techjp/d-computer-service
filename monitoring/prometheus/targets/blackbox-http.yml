@@ -1,0 +1,20 @@
+# Thêm/bớt URL ở đây rồi Prometheus tự nạp lại (file_sd), không cần restart.
+- targets:
+      - https://d-techjp.com
+  labels:
+      site: storefront
+- targets:
+      - https://admin.d-techjp.com
+  labels:
+      site: admin
+- targets:
+      # API không có domain riêng: nginx của d-techjp.com proxy /api tới backend. Endpoint public, nhẹ,
+      # đi qua đủ nginx → app → Postgres nên bắt được lỗi cả chuỗi.
+      - https://d-techjp.com/api/v1/site-settings
+  labels:
+      site: api
+- targets:
+      # Đi thẳng vào container qua network nội bộ: tách lỗi app khỏi lỗi nginx/DNS
+      - http://d-computer-service:3030/health
+  labels:
+      site: api-internal

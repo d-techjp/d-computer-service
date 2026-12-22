@@ -1,0 +1,88 @@
+groups:
+    - name: d-computer-service
+      rules:
+          # Cần lưu lượng tối thiểu: 1 request lỗi lúc 3h sáng không đáng gọi ai dậy
+          - alert: ApiHighErrorRate
+            expr: |
+                sum(rate(http_request_duration_seconds_count{job="d-computer-service", status_code=~"5.."}[5m]))
+                  / sum(rate(http_request_duration_seconds_count{job="d-computer-service"}[5m])) > 0.02
+                and sum(rate(http_request_duration_seconds_count{job="d-computer-service"}[5m])) > 0.05
+            for: 5m
+            labels:
+                severity: critical
+            annotations:
+                summary: 'API lỗi 5xx {{ $value | humanizePercentage }} request trong 5 phút, xem log level="error"'
+
+          - alert: ApiSlow
+            expr: |
+                histogram_quantile(0.95,
+                  sum by (le) (rate(http_request_duration_seconds_bucket{job="d-computer-service", route!="unmatched"}[10m]))
+                ) > 1.5
+            for: 10m
+            labels:
+                severity: warning
+            annotations:
+                summary: 'API p95 = {{ $value | humanizeDuration }} trong 10 phút'
+
+          # Stripe gửi lại khi nhận 5xx, nhưng lỗi kéo dài là đơn online kẹt ở awaiting_payment
+          - alert: StripeWebhookFailing
+            expr: |
+                sum(increase(http_request_duration_seconds_count{job="d-computer-service", route=~".*/payments/stripe/webhook", status_code=~"5.."}[10m])) > 0
+            labels:
+                severity: critical
+            annotations:
+                summary: 'Webhook Stripe lỗi 5xx: đơn đã trả tiền có thể chưa được xác nhận'
+
+          # 400 liên tục = chữ ký sai, thường do STRIPE_WEBHOOK_SECRET lệch với Dashboard
+          - alert: StripeWebhookRejected
+            expr: |
+                sum(increase(http_request_duration_seconds_count{job="d-computer-service", route=~".*/payments/stripe/webhook", status_code="400"}[15m])) > 3
+            labels:
+                severity: critical
+            annotations:
+                summary: 'Webhook Stripe bị từ chối (400) liên tục: kiểm tra STRIPE_WEBHOOK_SECRET'
+
+          - alert: OrderAutoRefunded
+            expr: sum(increase(dcs_stripe_refunds_total{outcome="ok"}[10m])) > 0
+            labels:
+                severity: warning
+            annotations:
+                summary: 'Đã tự hoàn tiền {{ $value }} đơn (huỷ/hết hàng khi tiền về): liên hệ khách'
+
+          - alert: StripeRefundFailed
+            expr: sum(increase(dcs_stripe_refunds_total{outcome="error"}[10m])) > 0
+            labels:
+                severity: critical
+            annotations:
+                summary: 'Hoàn tiền tự động lỗi: khách đã trả tiền mà chưa được hoàn, xử lý trên Stripe Dashboard'
+
+          - alert: MailSendFailing
+            expr: sum(increase(dcs_mail_sent_total{outcome="failed"}[30m])) > 2
+            labels:
+                severity: warning
+            annotations:
+                summary: 'Gửi email Resend lỗi {{ $value }} lần trong 30 phút (xác nhận đơn / báo đơn mới)'
+
+          # Không báo khi chưa cấu hình: skipped chỉ đáng lo trên production
+          - alert: MailNotConfigured
+            expr: sum(increase(dcs_mail_sent_total{outcome="skipped"}[1h])) > 0
+            labels:
+                severity: warning
+            annotations:
+                summary: 'Có email bị bỏ qua vì thiếu RESEND_API_KEY / MAIL_FROM trên production'
+
+          - alert: LoginBruteForce
+            expr: |
+                sum(increase(http_request_duration_seconds_count{job="d-computer-service", route=~".*/auth/login", status_code="401"}[10m])) > 30
+            labels:
+                severity: warning
+            annotations:
+                summary: '{{ $value }} lần đăng nhập sai trong 10 phút: có thể đang bị dò mật khẩu'
+
+          - alert: NodeEventLoopLag
+            expr: nodejs_eventloop_lag_p99_seconds{job="d-computer-service"} > 0.5
+            for: 5m
+            labels:
+                severity: warning
+            annotations:
+                summary: 'Event loop backend trễ {{ $value | humanizeDuration }} (p99): request sẽ chậm đồng loạt'
