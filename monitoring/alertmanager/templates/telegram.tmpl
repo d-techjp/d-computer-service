@@ -15,6 +15,9 @@
 
 {{ define "tg.title" }}{{ if .Annotations.title }}{{ .Annotations.title }}{{ else }}{{ .Labels.alertname }}{{ end }}{{ end }}
 
+{{/* Thiếu summary (rule quên khai, hoặc alert gửi tay bằng amtool) thì hiện label thay vì dòng trống */}}
+{{ define "tg.summary" }}{{ if .Annotations.summary }}{{ .Annotations.summary }}{{ else }}{{ $rest := .Labels.Remove (stringSlice "alertname" "severity") }}{{ if $rest }}{{ range $i, $p := $rest.SortedPairs }}{{ if $i }} · {{ end }}{{ $p.Name }}: {{ $p.Value }}{{ end }}{{ else }}(cảnh báo không có mô tả){{ end }}{{ end }}{{ end }}
+
 {{ define "telegram.dtech" -}}
 {{ $first := index .Alerts 0 -}}
 {{ if eq .Status "firing" -}}
@@ -25,7 +28,7 @@
 <b>{{ template "tg.title" $first }}</b>
 {{ end }}
 {{- range .Alerts.Firing }}
-▸ {{ .Annotations.summary }}
+▸ {{ template "tg.summary" . }}
 <i>   từ {{ template "tg.time" .StartsAt }} · đã {{ template "tg.dur" (.StartsAt | since) }}</i>
 {{- end }}
 {{- if and .Alerts.Firing .Alerts.Resolved }}
@@ -33,7 +36,7 @@
 <b>Đã ổn:</b>
 {{- end }}
 {{- range .Alerts.Resolved }}
-▸ <s>{{ .Annotations.summary }}</s>
+▸ <s>{{ template "tg.summary" . }}</s>
 <i>   {{ template "tg.time" .StartsAt }} → {{ template "tg.time" .EndsAt }} · kéo dài {{ template "tg.dur" (.EndsAt.Sub .StartsAt) }}</i>
 {{- end }}
 {{- if and .Alerts.Firing $first.Annotations.action }}
