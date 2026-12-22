@@ -11,7 +11,10 @@ groups:
             labels:
                 severity: critical
             annotations:
-                summary: 'API lỗi 5xx {{ $value | humanizePercentage }} request trong 5 phút, xem log level="error"'
+                title: 'API lỗi 5xx tăng cao'
+                summary: '{{ $value | humanizePercentage }} request API bị lỗi 5xx trong 5 phút'
+                action: 'Grafana → Explore → Loki: {container="d-computer-service", level="error"}'
+                dashboard: dtech-overview
 
           - alert: ApiSlow
             expr: |
@@ -22,7 +25,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'API p95 = {{ $value | humanizeDuration }} trong 10 phút'
+                title: 'API phản hồi chậm'
+                summary: 'Độ trễ p95 của API là {{ $value | humanizeDuration }} trong 10 phút (ngưỡng 1,5 giây)'
+                action: 'Xem bảng Route chậm nhất trên dashboard và CPU VPS'
+                dashboard: dtech-overview
 
           # Stripe gửi lại khi nhận 5xx, nhưng lỗi kéo dài là đơn online kẹt ở awaiting_payment.
           # Vế `unless ... offset`: series 5xx sinh ra lúc lỗi đầu tiên đã mang giá trị 1 nên increase()
@@ -37,7 +43,10 @@ groups:
             labels:
                 severity: critical
             annotations:
-                summary: 'Webhook Stripe lỗi 5xx: đơn đã trả tiền có thể chưa được xác nhận'
+                title: 'Webhook Stripe lỗi'
+                summary: 'Webhook Stripe trả lỗi 5xx: đơn đã trả tiền có thể chưa được xác nhận'
+                action: 'Xem log lỗi của /payments/stripe/webhook và các đơn awaiting_payment trên admin. Stripe sẽ tự gửi lại'
+                dashboard: dtech-overview
 
           # 400 liên tục = chữ ký sai, thường do STRIPE_WEBHOOK_SECRET lệch với Dashboard
           - alert: StripeWebhookRejected
@@ -46,28 +55,40 @@ groups:
             labels:
                 severity: critical
             annotations:
-                summary: 'Webhook Stripe bị từ chối (400) liên tục: kiểm tra STRIPE_WEBHOOK_SECRET'
+                title: 'Webhook Stripe bị từ chối'
+                summary: 'Webhook Stripe liên tục nhận lỗi 400 (sai chữ ký)'
+                action: 'Kiểm tra STRIPE_WEBHOOK_SECRET khớp với Stripe Dashboard → Webhooks'
+                dashboard: dtech-overview
 
           - alert: OrderAutoRefunded
             expr: sum(increase(dcs_stripe_refunds_total{outcome="ok"}[10m])) > 0
             labels:
                 severity: warning
             annotations:
-                summary: 'Đã tự hoàn tiền {{ $value }} đơn (huỷ/hết hàng khi tiền về): liên hệ khách'
+                title: 'Đã tự động hoàn tiền'
+                summary: 'Đã tự hoàn tiền {{ $value | printf "%.0f" }} đơn (đơn bị huỷ hoặc hết hàng lúc tiền về)'
+                action: 'Liên hệ khách để giải thích'
+                dashboard: dtech-overview
 
           - alert: StripeRefundFailed
             expr: sum(increase(dcs_stripe_refunds_total{outcome="error"}[10m])) > 0
             labels:
                 severity: critical
             annotations:
-                summary: 'Hoàn tiền tự động lỗi: khách đã trả tiền mà chưa được hoàn, xử lý trên Stripe Dashboard'
+                title: 'Hoàn tiền tự động thất bại'
+                summary: 'Khách đã trả tiền nhưng hoàn tiền tự động bị lỗi'
+                action: 'Hoàn tiền tay trên Stripe Dashboard và liên hệ khách'
+                dashboard: dtech-overview
 
           - alert: MailSendFailing
             expr: sum(increase(dcs_mail_sent_total{outcome="failed"}[30m])) > 2
             labels:
                 severity: warning
             annotations:
-                summary: 'Gửi email Resend lỗi {{ $value }} lần trong 30 phút (xác nhận đơn / báo đơn mới)'
+                title: 'Gửi email thất bại'
+                summary: 'Resend lỗi {{ $value | printf "%.0f" }} lần trong 30 phút (email xác nhận đơn / báo đơn mới)'
+                action: 'Xem log lỗi MailSender và trang trạng thái của Resend'
+                dashboard: dtech-overview
 
           # Không báo khi chưa cấu hình: skipped chỉ đáng lo trên production
           - alert: MailNotConfigured
@@ -75,7 +96,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'Có email bị bỏ qua vì thiếu RESEND_API_KEY / MAIL_FROM trên production'
+                title: 'Email chưa được cấu hình'
+                summary: 'Có email bị bỏ qua vì thiếu RESEND_API_KEY / MAIL_FROM'
+                action: 'Bổ sung biến môi trường trong .env của backend rồi deploy lại'
+                dashboard: dtech-overview
 
           - alert: LoginBruteForce
             expr: |
@@ -83,7 +107,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: '{{ $value }} lần đăng nhập sai trong 10 phút: có thể đang bị dò mật khẩu'
+                title: 'Nghi bị dò mật khẩu'
+                summary: '{{ $value | printf "%.0f" }} lần đăng nhập sai trong 10 phút'
+                action: 'Xem log /auth/login. Nếu còn tiếp diễn, chặn IP trên Cloudflare'
+                dashboard: dtech-overview
 
           - alert: NodeEventLoopLag
             expr: nodejs_eventloop_lag_p99_seconds{job="d-computer-service"} > 0.5
@@ -91,4 +118,49 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'Event loop backend trễ {{ $value | humanizeDuration }} (p99): request sẽ chậm đồng loạt'
+                title: 'Backend bị nghẽn'
+                summary: 'Event loop trễ {{ $value | humanizeDuration }} (p99): mọi request sẽ chậm'
+                action: 'Xem CPU của backend và log lúc đó, gửi cho dev'
+                dashboard: dtech-overview
+
+    # Máy khách gọi /sync/* bằng API key (phần mềm sổ bán hàng của shop đồng bộ 5 phút/lần)
+    - name: api-keys
+      rules:
+          # Vế `unless ... offset`: series 429 của một key sinh ra lúc bị chặn lần đầu đã mang giá trị 1
+          - alert: ApiKeyRateLimited
+            expr: |
+                sum by (key) (increase(dcs_api_key_requests_total{status_code="429"}[10m])) > 0
+                or (
+                  sum by (key) (dcs_api_key_requests_total{status_code="429"})
+                  unless sum by (key) (dcs_api_key_requests_total{status_code="429"} offset 10m)
+                )
+            labels:
+                severity: warning
+            annotations:
+                title: 'Máy khách gọi API quá nhanh'
+                summary: 'API key {{ $labels.key }} bị chặn 429 (vượt 60 request/phút)'
+                action: 'Báo bên làm phần mềm sổ bán hàng kiểm tra vòng lặp gọi API. Cần thì thu hồi key ở admin → Cài đặt → Kết nối API'
+                dashboard: dtech-overview
+
+          # Bình thường vài request/phút; kéo dài gấp ~10 lần là bất thường dù chưa chạm giới hạn
+          - alert: ApiKeyHighRate
+            expr: sum by (key) (rate(dcs_api_key_requests_total[10m])) * 60 > 20
+            for: 15m
+            labels:
+                severity: warning
+            annotations:
+                title: 'Máy khách gọi API dày bất thường'
+                summary: 'API key {{ $labels.key }} gọi {{ $value | printf "%.0f" }} request/phút suốt 15 phút (bình thường vài request/phút)'
+                action: 'Báo bên làm phần mềm sổ bán hàng kiểm tra tần suất đồng bộ'
+                dashboard: dtech-overview
+
+          - alert: SyncApiInvalidKey
+            expr: |
+                sum(increase(http_request_duration_seconds_count{job="d-computer-service", route=~"/api/v1/sync/.*", status_code="401"}[15m])) > 10
+            labels:
+                severity: warning
+            annotations:
+                title: 'API đồng bộ bị gọi bằng key sai'
+                summary: '{{ $value | printf "%.0f" }} lần gọi /sync bằng key sai hoặc đã thu hồi trong 15 phút'
+                action: 'Máy shop có thể đang dùng key cũ. Nếu không phải, có người đang dò key'
+                dashboard: dtech-overview

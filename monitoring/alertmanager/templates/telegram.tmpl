@@ -1,0 +1,45 @@
+{{/*
+  Tin nhắn Telegram (parse_mode HTML). Mỗi rule cần annotation:
+    title     — tiêu đề ngắn tiếng Việt          summary   — chuyện gì đang xảy ra
+    action    — cần làm gì (không bắt buộc)      dashboard — uid dashboard Grafana (mặc định tổng quan)
+  Một nhóm = cùng alertname + severity (route group_by), nên tiêu đề/việc cần làm lấy từ alert đầu.
+  __GRAFANA_URL__ được thay lúc container khởi động (docker-compose.yml).
+  Với parse_mode HTML, Alertmanager render bằng html/template: dữ liệu (summary chứa "<", "&"…) đã
+  được tự thoát, không thoát thêm lần nữa (sẽ thành "&amp;amp;").
+*/}}
+
+{{ define "tg.time" }}{{ . | tz "Asia/Tokyo" | date "15:04 · 02/01" }}{{ end }}
+
+{{/* "1h 10m 0s" → "1 giờ 10 phút": bỏ giây khi đã có đơn vị lớn hơn */}}
+{{ define "tg.dur" }}{{ . | humanizeDuration | reReplaceAll "^(.+[dhm]) [0-9.]+s$" "$1" | reReplaceAll "([0-9]+)d" "$1 ngày" | reReplaceAll "([0-9]+)h" "$1 giờ" | reReplaceAll "([0-9]+)m" "$1 phút" | reReplaceAll "^[0-9.]+s$" "dưới 1 phút" }}{{ end }}
+
+{{ define "tg.title" }}{{ if .Annotations.title }}{{ .Annotations.title }}{{ else }}{{ .Labels.alertname }}{{ end }}{{ end }}
+
+{{ define "telegram.dtech" -}}
+{{ $first := index .Alerts 0 -}}
+{{ if eq .Status "firing" -}}
+{{ if eq .CommonLabels.severity "critical" }}🔴 <b>NGHIÊM TRỌNG</b>{{ else }}🟠 <b>CẢNH BÁO</b>{{ end }}{{ if gt (len .Alerts.Firing) 1 }} · {{ len .Alerts.Firing }} nơi{{ end }}
+<b>{{ template "tg.title" $first }}</b>
+{{ else -}}
+✅ <b>ĐÃ ỔN TRỞ LẠI</b>
+<b>{{ template "tg.title" $first }}</b>
+{{ end }}
+{{- range .Alerts.Firing }}
+▸ {{ .Annotations.summary }}
+<i>   từ {{ template "tg.time" .StartsAt }} · đã {{ template "tg.dur" (.StartsAt | since) }}</i>
+{{- end }}
+{{- if and .Alerts.Firing .Alerts.Resolved }}
+
+<b>Đã ổn:</b>
+{{- end }}
+{{- range .Alerts.Resolved }}
+▸ <s>{{ .Annotations.summary }}</s>
+<i>   {{ template "tg.time" .StartsAt }} → {{ template "tg.time" .EndsAt }} · kéo dài {{ template "tg.dur" (.EndsAt.Sub .StartsAt) }}</i>
+{{- end }}
+{{- if and .Alerts.Firing $first.Annotations.action }}
+
+👉 <b>Cần làm:</b> {{ $first.Annotations.action }}
+{{- end }}
+
+🕐 Giờ Nhật · 🔗 <a href="__GRAFANA_URL__/d/{{ or $first.Annotations.dashboard "dtech-overview" }}">Mở dashboard</a>
+{{- end }}

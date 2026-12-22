@@ -42,15 +42,22 @@ services:
         entrypoint: ['/bin/sh', '-c']
         command:
             - |
+                mkdir -p /tmp/am/templates
                 sed -e "s|__TELEGRAM_BOT_TOKEN__|$${TELEGRAM_BOT_TOKEN}|" \
                     -e "s|__TELEGRAM_CHAT_ID__|$${TELEGRAM_CHAT_ID}|" \
-                    /etc/alertmanager/alertmanager.yml.tmpl > /tmp/alertmanager.yml
-                exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
+                    /etc/alertmanager/alertmanager.yml.tmpl > /tmp/am/alertmanager.yml
+                for f in /etc/alertmanager/templates/*.tmpl; do
+                    sed "s|__GRAFANA_URL__|$${GRAFANA_URL%/}|g" "$$f" > "/tmp/am/templates/$${f##*/}"
+                done
+                exec /bin/alertmanager --config.file=/tmp/am/alertmanager.yml --storage.path=/alertmanager
         environment:
             TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?thiếu TELEGRAM_BOT_TOKEN}
             TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?thiếu TELEGRAM_CHAT_ID}
+            # Link "Mở dashboard" trong tin nhắn Telegram
+            GRAFANA_URL: ${GF_ROOT_URL:-http://localhost:3300}
         volumes:
             - ./alertmanager/alertmanager.yml.tmpl:/etc/alertmanager/alertmanager.yml.tmpl:ro
+            - ./alertmanager/templates:/etc/alertmanager/templates:ro
             - alertmanager-data:/alertmanager
         networks: [monitoring]
         mem_limit: 64m

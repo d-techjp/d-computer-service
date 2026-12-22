@@ -173,18 +173,14 @@ def overview():
     L.add(stat("Website", [target("probe_success", "{{site}}")], mappings=UPDOWN,
                th=thresholds((None, "red"), (1, "green")),
                desc="Probe HTTP từ blackbox mỗi 30s. api-internal đi thẳng vào container (bỏ qua nginx): "
-                    "api DOWN mà api-internal UP thì lỗi nằm ở nginx/DNS."), 10, 4)
+                    "api DOWN mà api-internal UP thì lỗi nằm ở nginx/DNS."), 12, 4)
     L.add(stat("Cảnh báo đang bật", [target('count(ALERTS{alertstate="firing"}) or vector(0)')],
-               th=thresholds((None, "green"), (1, "red"))), 4, 4)
-    L.add(stat("Chứng chỉ SSL còn", [target(
-        "min(probe_ssl_earliest_cert_expiry) - time()")], unit="dtdurations",
-        th=thresholds((None, "red"), (14 * 86400, "orange"), (30 * 86400, "green")),
-        desc="Chứng chỉ sắp hết hạn sớm nhất trong các site được probe."), 5, 4)
+               th=thresholds((None, "green"), (1, "red"))), 6, 4)
     L.add(stat("Backup gần nhất", [target(
         "time() - dcs_backup_last_success_timestamp_seconds")], unit="dtdurations",
         th=thresholds((None, "green"), (26 * 3600, "red")), no_value="Chưa báo",
         desc="Thời gian từ lần backup pg_dump thành công gần nhất (backup-dcs.sh ghi metric). "
-             "Quá 26 giờ là cron hỏng."), 5, 4)
+             "Quá 26 giờ là cron hỏng."), 6, 4)
     L.add(table("Cảnh báo đang bật", [target('ALERTS{alertstate="firing"}', instant=True,
                                               fmt="table")],
                 no_value="Không có cảnh báo nào",
@@ -246,6 +242,35 @@ def overview():
         th=thresholds((None, "orange")),
         desc="Đơn bị huỷ/hết hàng khi tiền về nên hệ thống tự hoàn. error = hoàn lỗi, xử lý tay trên Stripe."),
           8, 8)
+
+    L.row("API đồng bộ (máy khách dùng API key)")
+    KEY = "dcs_api_key_requests_total"
+    L.add(stat("Bị chặn vì gọi quá nhanh (429)", [target(
+        f'round(sum(increase({KEY}{{status_code="429"}}[$__range]))) or vector(0)')],
+        th=thresholds((None, "green"), (1, "orange")),
+        desc="Mỗi key tối đa 60 request/phút, vượt thì nhận 429. Có số ở đây = máy khách đang gọi vòng lặp "
+             "hoặc gọi dồn dập."), 4, 7)
+    L.add(stat("Key sai / thu hồi (401)", [target(
+        'round(sum(increase(http_request_duration_seconds_count{job="d-computer-service", '
+        'route=~"/api/v1/sync/.*", status_code="401"}[$__range]))) or vector(0)')],
+        th=thresholds((None, "green"), (1, "orange")),
+        desc="Gọi /sync/* bằng key không hợp lệ, hết hạn hoặc đã thu hồi (key không nhận ra được nên không biết "
+             "của máy nào). Thường là máy shop vẫn dùng key đã thu hồi; tăng vọt = có người dò key. Xem thời điểm "
+             "trong log: {container=\"d-computer-service\"} | json | req_url=~\"/api/v1/sync/.*\" | res_statusCode=401"),
+          4, 7)
+    L.add(table("Số lần gọi theo key / đầu API (trong khoảng thời gian)", [target(
+        f'round(sum by (key, route, status_code) (increase({KEY}[$__range]))) > 0',
+        instant=True, fmt="table")], sort_by="Số lần", no_value="Chưa có máy nào gọi",
+        rename={"key": "Key (prefix)", "route": "Đầu API", "status_code": "Mã", "Value": "Số lần"},
+        desc="Key là prefix hiển thị ở admin → Cài đặt → Kết nối API."), 16, 7)
+    L.add(ts("Request / phút theo key", [target(
+        f"sum by (key) (rate({KEY}[$__rate_interval])) * 60", "{{key}}")],
+        th=thresholds((None, "transparent"), (60, "red")), minv=0,
+        desc="Đường đỏ là giới hạn 60/phút. Máy shop đồng bộ 5 phút/lần nên bình thường chỉ vài request/phút."),
+          12, 8)
+    L.add(ts("Request / phút theo đầu API", [target(
+        f"sum by (route) (rate({KEY}[$__rate_interval])) * 60", "{{route}}")], stack=True, minv=0),
+          12, 8)
 
     L.row("Tiến trình Node.js")
     L.add(ts("Bộ nhớ", [target(f"process_resident_memory_bytes{{{APP}}}", "RSS"),

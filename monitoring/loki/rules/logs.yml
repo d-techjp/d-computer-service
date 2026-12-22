@@ -7,4 +7,7 @@ groups:
             labels:
                 severity: critical
             annotations:
-                summary: 'backup-dcs.sh ghi lỗi trong 1 giờ qua, xem log job="backup-dcs" trên Grafana'
+                title: 'Script backup báo lỗi'
+                summary: 'backup-dcs.sh ghi lỗi trong 1 giờ qua'
+                action: 'Grafana → Explore → Loki: {job="backup-dcs"}'
+                dashboard: dtech-infra

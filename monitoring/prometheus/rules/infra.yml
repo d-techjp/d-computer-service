@@ -7,7 +7,10 @@ groups:
             labels:
                 severity: critical
             annotations:
-                summary: 'Không scrape được {{ $labels.job }} ({{ $labels.instance }})'
+                title: 'Mất kết nối nguồn số liệu'
+                summary: 'Prometheus không lấy được số liệu từ {{ $labels.job }} ({{ $labels.instance }}) hơn 2 phút'
+                action: 'Nếu là d-computer-service: kiểm tra backend còn chạy (docker ps). Exporter khác: docker compose ps trong /var/www/dcs-monitoring'
+                dashboard: dtech-infra
 
           - alert: SiteDown
             expr: probe_success == 0
@@ -15,7 +18,10 @@ groups:
             labels:
                 severity: critical
             annotations:
-                summary: '{{ $labels.site }} không truy cập được: {{ $labels.instance }}'
+                title: 'Website không truy cập được'
+                summary: '{{ $labels.site }} không phản hồi: {{ $labels.instance }}'
+                action: 'Mở thử trên trình duyệt, xem container còn chạy không. api DOWN mà api-internal UP thì lỗi nằm ở nginx/Cloudflare'
+                dashboard: dtech-overview
 
           - alert: SiteSlow
             expr: probe_duration_seconds > 3
@@ -23,7 +29,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: '{{ $labels.instance }} phản hồi chậm ({{ $value | humanizeDuration }})'
+                title: 'Website phản hồi chậm'
+                summary: '{{ $labels.instance }} mất {{ $value | humanizeDuration }} mới phản hồi (ngưỡng 3 giây)'
+                action: 'Xem CPU/RAM VPS và độ trễ API trên dashboard'
+                dashboard: dtech-infra
 
           - alert: SslCertExpiringSoon
             expr: probe_ssl_earliest_cert_expiry - time() < 14 * 86400
@@ -31,7 +40,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'Cert SSL của {{ $labels.instance }} hết hạn sau {{ $value | humanizeDuration }}, kiểm tra certbot'
+                title: 'Chứng chỉ SSL sắp hết hạn'
+                summary: 'Chứng chỉ của {{ $labels.instance }} hết hạn sau {{ $value | humanizeDuration }}'
+                action: 'Đây là chứng chỉ phía Cloudflare (bình thường tự gia hạn): kiểm tra Cloudflare → SSL/TLS → Edge Certificates'
+                dashboard: dtech-infra
 
     - name: host
       rules:
@@ -43,7 +55,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'Disk VPS đã dùng {{ $value | humanizePercentage }}'
+                title: 'Ổ đĩa VPS sắp đầy'
+                summary: 'Ổ / đã dùng {{ $value | humanizePercentage }}'
+                action: 'Xem docker system df, dọn image cũ (docker image prune), log và bản backup cũ'
+                dashboard: dtech-infra
 
           - alert: HostMemoryLow
             expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
@@ -51,7 +66,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'RAM VPS còn trống {{ $value | humanizePercentage }}'
+                title: 'VPS sắp hết RAM'
+                summary: 'RAM còn trống {{ $value | humanizePercentage }}'
+                action: 'Xem container nào ăn RAM trên dashboard Hạ tầng'
+                dashboard: dtech-infra
 
           - alert: HostCpuHigh
             expr: 1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.9
@@ -59,7 +77,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'CPU VPS {{ $value | humanizePercentage }} trong 15 phút'
+                title: 'CPU VPS quá tải'
+                summary: 'CPU {{ $value | humanizePercentage }} suốt 15 phút'
+                action: 'Xem container nào ăn CPU. Nếu do bot cào storefront thì chặn trên Cloudflare'
+                dashboard: dtech-infra
 
     - name: containers
       rules:
@@ -69,7 +90,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'Container {{ $labels.name }} khởi động lại {{ $value }} lần trong 15 phút'
+                title: 'Container khởi động lại liên tục'
+                summary: '{{ $labels.name }} khởi động lại {{ $value | printf "%.0f" }} lần trong 15 phút'
+                action: 'Xem nguyên nhân: docker logs --tail 50 {{ $labels.name }}'
+                dashboard: dtech-infra
 
     - name: datastores
       rules:
@@ -79,7 +103,10 @@ groups:
             labels:
                 severity: critical
             annotations:
-                summary: 'Không kết nối được Postgres smsf-db (DB prod của d-computer)'
+                title: 'Database không kết nối được'
+                summary: 'Không kết nối được Postgres smsf-db (database production của D-Tech)'
+                action: 'docker ps | grep smsf-db và docker logs --tail 50 smsf-db. KHÔNG chạy docker compose down ở /var/www/smsf'
+                dashboard: dtech-infra
 
           - alert: PostgresTooManyConnections
             expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.8
@@ -87,7 +114,10 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'Postgres dùng {{ $value | humanizePercentage }} max_connections'
+                title: 'Database sắp hết kết nối'
+                summary: 'Postgres đang dùng {{ $value | humanizePercentage }} max_connections'
+                action: 'Có thể có truy vấn hoặc transaction bị treo: xem dashboard Hạ tầng → PostgreSQL'
+                dashboard: dtech-infra
 
           # Mất Redis là mất token-version: toàn bộ user bị đăng xuất, login cũng lỗi
           - alert: RedisDown
@@ -96,7 +126,10 @@ groups:
             labels:
                 severity: critical
             annotations:
-                summary: 'Redis không phản hồi: user sẽ bị đăng xuất / không đăng nhập được'
+                title: 'Redis không phản hồi'
+                summary: 'Redis ngừng hoạt động: khách và nhân viên sẽ bị đăng xuất, không đăng nhập được'
+                action: 'docker ps | grep redis và docker logs --tail 50 redis'
+                dashboard: dtech-infra
 
     - name: backup
       rules:
@@ -106,7 +139,10 @@ groups:
             labels:
                 severity: critical
             annotations:
-                summary: 'Backup DB d-computer đã {{ $value | humanizeDuration }} chưa thành công'
+                title: 'Backup database quá hạn'
+                summary: 'Đã {{ $value | humanizeDuration }} chưa có bản backup thành công'
+                action: 'Xem /var/log/backup-dcs.log và cron 03:00 của backup-dcs.sh'
+                dashboard: dtech-infra
 
           - alert: BackupMetricMissing
             expr: absent(dcs_backup_last_success_timestamp_seconds)
@@ -114,4 +150,7 @@ groups:
             labels:
                 severity: warning
             annotations:
-                summary: 'Chưa thấy metric backup: kiểm tra backup-dcs.sh đã ghi textfile chưa'
+                title: 'Chưa nhận được tín hiệu backup'
+                summary: 'Không thấy metric backup: backup-dcs.sh chưa ghi file textfile'
+                action: 'Kiểm tra đoạn ghi metric trong backup-dcs.sh (README, mục 3)'
+                dashboard: dtech-infra

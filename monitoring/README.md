@@ -14,7 +14,7 @@ node-exporter, cAdvisor, postgres-exporter, redis-exporter, blackbox.
 |---|---|---|
 | Prometheus | `TargetDown` | một exporter/scrape target chết > 2 phút |
 | Prometheus | `SiteDown` / `SiteSlow` | probe storefront/admin/API lỗi > 2 phút / chậm > 3s trong 10 phút |
-| Prometheus | `SslCertExpiringSoon` | cert còn < 14 ngày (certbot không gia hạn) |
+| Prometheus | `SslCertExpiringSoon` | cert phía Cloudflare còn < 14 ngày (origin dùng Cloudflare Origin Certificate 15 năm) |
 | Prometheus | `HostDiskAlmostFull` / `HostMemoryLow` / `HostCpuHigh` | disk > 85%, RAM trống < 10%, CPU > 90% |
 | Prometheus | `ContainerRestarting` | container khởi động lại > 2 lần / 15 phút |
 | Prometheus | `PostgresDown` / `PostgresTooManyConnections` / `RedisDown` | DB/Redis chết hoặc gần hết connection |
@@ -25,6 +25,12 @@ node-exporter, cAdvisor, postgres-exporter, redis-exporter, blackbox.
 | App | `OrderAutoRefunded` / `StripeRefundFailed` | đã tự hoàn tiền (liên hệ khách) / hoàn tiền lỗi |
 | App | `MailSendFailing` / `MailNotConfigured` | Resend lỗi > 2 lần/30 phút / email bị bỏ qua vì thiếu cấu hình |
 | App | `LoginBruteForce` / `NodeEventLoopLag` | > 30 lần đăng nhập sai/10 phút / event loop trễ > 0.5s |
+| App | `ApiKeyRateLimited` / `ApiKeyHighRate` | một API key bị chặn 429 (> 60 req/phút) / gọi > 20 req/phút suốt 15 phút |
+| App | `SyncApiInvalidKey` | > 10 lần gọi `/sync/*` bằng key sai/thu hồi trong 15 phút |
+
+Tin nhắn Telegram dùng mẫu `alertmanager/templates/telegram.tmpl` (giờ Nhật, link dashboard lấy từ
+`GF_ROOT_URL`). Rule mới cần đủ annotation: `title` (tiêu đề ngắn), `summary` (chuyện gì xảy ra),
+`action` (cần làm gì) và `dashboard` (`dtech-overview` hoặc `dtech-infra`).
 
 ## Metrics & log của backend
 
@@ -33,7 +39,8 @@ node-exporter, cAdvisor, postgres-exporter, redis-exporter, blackbox.
 - Metric chính: `http_request_duration_seconds{method,route,status_code}` (route là template,
   request lạ gom vào `route="unmatched"`), `dcs_orders_placed_total{channel,source}`,
   `dcs_order_status_changes_total{from,to}`, `dcs_stripe_refunds_total{outcome}`,
-  `dcs_mail_sent_total{outcome}`, cùng metric mặc định của Node (`process_*`, `nodejs_*`).
+  `dcs_mail_sent_total{outcome}`, `dcs_api_key_requests_total{key,route,status_code}` (key = prefix công
+  khai của API key, có cả request bị chặn 403/429), cùng metric mặc định của Node (`process_*`, `nodejs_*`).
 - Log là JSON một dòng (pino). Mỗi response có header `x-request-id`; mọi log trong request đó mang
   cùng `reqId`. Tra trên Grafana → Explore → Loki:
 
@@ -41,6 +48,7 @@ node-exporter, cAdvisor, postgres-exporter, redis-exporter, blackbox.
 {container="d-computer-service", level="error"}                       # lỗi gần đây
 {container="d-computer-service"} | reqId="<x-request-id từ response>"  # toàn bộ log của 1 request
 {container="d-computer-service"} | json | res_statusCode >= 500        # request trả 5xx
+{container="d-computer-service"} | json | apiKey="dcs_live_xxxxxx"     # mọi request của 1 API key
 ```
 
 **Thứ tự deploy:** deploy backend có `METRICS_PORT` trước (push `main` = deploy production), rồi mới
@@ -112,7 +120,7 @@ upstream dcs_grafana {
 }
 ```
 
-Vhost `monitor.d-techjp.com` (nhớ sửa `GF_ROOT_URL`) theo mẫu `admin.d-techjp.com.conf`, với
+Vhost `grafana.d-techjp.com` (nhớ sửa `GF_ROOT_URL`) theo mẫu `admin.d-techjp.com.conf`, với
 `proxy_pass http://dcs_grafana;` và `proxy_set_header Host $host;`.
 
 Lưu ý tương tự khi gỡ container nào khác (ví dụ smsf-fe/smsf-be): xoá upstream của nó trong

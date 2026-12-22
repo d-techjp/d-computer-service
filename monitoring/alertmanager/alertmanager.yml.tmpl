@@ -1,4 +1,7 @@
 # __TELEGRAM_*__ được thay bằng biến môi trường lúc container khởi động (xem docker-compose.yml).
+templates:
+    - /tmp/am/templates/*.tmpl
+
 route:
     receiver: telegram
     group_by: [alertname, severity]
@@ -24,3 +27,4 @@ receivers:
             chat_id: __TELEGRAM_CHAT_ID__
             parse_mode: HTML
             send_resolved: true
+            message: '{{ template "telegram.dtech" . }}'
