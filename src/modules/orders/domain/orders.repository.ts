@@ -78,6 +78,14 @@ export abstract class OrdersRepository {
 
     abstract findByCode(code: string): Promise<Order | null>;
 
+    abstract findByIdempotencyKey(idempotencyKey: string): Promise<Order | null>;
+
+    /**
+     * Lỗi do `idempotency_key` đã có đơn: hai lệnh cùng mã chạy song song, lệnh
+     * sau thua ở bước ghi. Chỉ đúng với ràng buộc này, không tính trùng mã đơn.
+     */
+    abstract isIdempotencyConflict(error: unknown): boolean;
+
     abstract save(order: Order): Promise<Order>;
 
     abstract customerStats(userId: string): Promise<CustomerOrderStats>;

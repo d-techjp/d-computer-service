@@ -9,7 +9,6 @@ import { ProductStatus } from '../../products/entities/product.entity';
 import {
     InventoryRepository,
     type InventoryUnitOfWork,
-    type RecordMovementInput,
     type VariantStockRow,
 } from '../domain/inventory.repository';
 import type { QueryInventoryStockDto } from '../dto/query-inventory-stock.dto';
@@ -153,10 +152,6 @@ export class TypeOrmInventoryRepository extends InventoryRepository {
 
         const [items, total] = await qb.getManyAndCount();
         return { items, total };
-    }
-
-    recordStandalone(data: RecordMovementInput): Promise<InventoryTransaction> {
-        return this.transactionRepo.save(this.transactionRepo.create(data));
     }
 
     runTransaction<T>(work: (uow: InventoryUnitOfWork) => Promise<T>): Promise<T> {

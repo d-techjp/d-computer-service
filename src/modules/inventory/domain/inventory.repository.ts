@@ -76,10 +76,4 @@ export abstract class InventoryRepository {
     ): Promise<RepositoryPage<InventoryTransaction>>;
 
     abstract runTransaction<T>(work: (uow: InventoryUnitOfWork) => Promise<T>): Promise<T>;
-
-    /**
-     * Ghi một dòng sổ KHÔNG kèm khoá/transaction — dùng cho nơi đã tự
-     * trừ/cộng `ProductVariant.stock` từ trước (vd `ProductVariantsService.adjustStock`).
-     */
-    abstract recordStandalone(data: RecordMovementInput): Promise<InventoryTransaction>;
 }

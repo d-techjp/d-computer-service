@@ -95,6 +95,9 @@ export class OrdersService {
      * `channel`: đơn tại quầy (`in_store`) chỉ tạo từ màn POS của admin, chỉ dùng
      * `IN_STORE_PAYMENT_METHODS`. Đơn tại quầy không qua cổng (tiền mặt, chuyển
      * khoản) là nhân viên đã cầm tiền và giao hàng ngay: ra đời `completed` + `paid`.
+     *
+     * `idempotencyKey`: chỉ ghi lên đơn. Chống tạo trùng nằm ở
+     * `OrderIdempotencyService` — bên gọi có mã thì đi qua đó, đừng gọi thẳng.
      */
     async create(
         dto: CreateOrderDto,
@@ -108,6 +111,7 @@ export class OrdersService {
             salesStaff?: { id: string; name: string };
             /** Nguồn đơn (DT-7). Bỏ trống thì suy theo `channel` */
             source?: OrderSource;
+            idempotencyKey?: string;
         } = {},
     ): Promise<Order> {
         const awaitingPayment = options.awaitingPayment ?? false;
@@ -310,6 +314,7 @@ export class OrdersService {
                         customerEmail: dto.customerEmail ?? null,
                         locale: dto.locale ?? DEFAULT_ORDER_LOCALE,
                         pcBuildId: options.pcBuildId ?? null,
+                        idempotencyKey: options.idempotencyKey ?? null,
                         salesStaffId: options.salesStaff?.id ?? null,
                         salesStaffName: options.salesStaff?.name ?? null,
                         items: parentItems,

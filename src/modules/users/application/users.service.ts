@@ -78,8 +78,17 @@ export class UsersService {
         }
         if (dto.email && dto.email !== user.email) await this.assertEmailAvailable(dto.email);
 
+        const deactivated =
+            dto.status !== undefined &&
+            dto.status !== UserStatus.ACTIVE &&
+            user.status === UserStatus.ACTIVE;
+
         Object.assign(user, dto);
-        return this.usersRepository.save(user);
+        const saved = await this.usersRepository.save(user);
+        // JwtStrategy chỉ đối chiếu token version, không đọc `status`: không thu hồi thì
+        // người vừa bị khoá vẫn dùng tiếp được tới khi token hết hạn (mặc định 1 ngày).
+        if (deactivated) await this.tokenVersionStore.revoke(id);
+        return saved;
     }
 
     /**

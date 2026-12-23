@@ -1,10 +1,24 @@
-import { Body, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import {
+    Body,
+    Get,
+    Headers,
+    HttpCode,
+    HttpStatus,
+    Param,
+    ParseUUIDPipe,
+    Post,
+    Query,
+} from '@nestjs/common';
+import { ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import { LogActivity } from '../../../common/decorators/activity-log.decorator';
 import { AdminController } from '../../../common/decorators/admin-controller.decorator';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../../common/decorators/require-permissions.decorator';
 import { PermissionCode } from '../../../common/enums/permission.enum';
+import {
+    IDEMPOTENCY_HEADER,
+    parseIdempotencyKey,
+} from '../../../common/utils/idempotency-key.util';
 import { ActivityAction } from '../../activity-logs/enums/activity-action.enum';
 import { Order } from '../../orders/entities/order.entity';
 import { PosShopService } from '../application/pos-shop.service';
@@ -73,14 +87,28 @@ export class AdminPosController {
     @Post('orders')
     @LogActivity({ action: ActivityAction.ORDER_PLACED, resource: 'order' })
     @ApiCreatedResponse({ type: Order })
+    @ApiHeader({
+        name: IDEMPOTENCY_HEADER,
+        required: false,
+        example: '6f1b8f0e-7c1d-4d5e-9a53-2d0f5c8f9b11',
+        description:
+            'Mã riêng của lần lên đơn này (UUID). Gửi lại do mất mạng thì GIỮ NGUYÊN mã: ' +
+            'server trả về đơn đã tạo, không sinh đơn thứ hai',
+    })
     @ApiOperation({
         summary: 'Lên đơn tại quầy',
         description:
             'Đơn `in_store` + `awaiting_payment`, CHƯA trừ kho. Gọi tiếp ' +
             '`POST /admin/pos/orders/:id/collect` để đẩy số tiền xuống máy POS.',
     })
-    createOrder(@Body() dto: CreatePosOrderDto, @CurrentUser('id') userId: string): Promise<Order> {
-        return this.posService.createOrder(dto, userId);
+    createOrder(
+        @Body() dto: CreatePosOrderDto,
+        @CurrentUser('id') userId: string,
+        @Headers(IDEMPOTENCY_HEADER) idempotencyKey?: string,
+    ): Promise<Order> {
+        return this.posService.createOrder(dto, userId, {
+            idempotencyKey: parseIdempotencyKey(idempotencyKey),
+        });
     }
 
     @Post('orders/:id/collect')

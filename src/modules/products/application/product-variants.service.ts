@@ -6,11 +6,6 @@ import {
 } from '@nestjs/common';
 import { slugify } from '../../../common/utils/slug.util';
 import { InventoryService } from '../../inventory/application/inventory.service';
-import {
-    InventoryReasonCode,
-    InventoryReferenceType,
-    InventoryTransactionType,
-} from '../../inventory/enums/inventory.enum';
 import { UploadFolder } from '../../uploads/constants/upload.constants';
 import { UploadsService } from '../../uploads/uploads.service';
 import { ProductOptionsRepository } from '../domain/product-options.repository';
@@ -160,7 +155,10 @@ export class ProductVariantsService {
         if (images !== undefined) rest.images = images;
 
         Object.assign(variant, rest);
-        const saved = await this.variantsRepository.save(variant);
+        const [saved] = await this.variantsRepository.saveDetails(
+            [variant],
+            new Set(dto.stock === undefined ? [] : [id]),
+        );
 
         await this.productsRepository.refreshAggregates(saved.productId);
         // Đổi giá/tồn kho/bật-tắt của một biến thể có thể làm đổi tồn kho combo
@@ -215,8 +213,9 @@ export class ProductVariantsService {
             if (newDefault && variant.id !== newDefault.id) variant.isDefault = false;
         }
 
-        const saved = await this.variantsRepository.saveMany(
+        const saved = await this.variantsRepository.saveDetails(
             targets.map((target) => target.variant),
+            new Set(items.filter((item) => item.stock !== undefined).map((item) => item.id)),
         );
 
         await this.productsRepository.refreshAggregates(productId);
@@ -266,47 +265,13 @@ export class ProductVariantsService {
         reason?: string,
         performedById: string | null = null,
     ): Promise<ProductVariant> {
-        const variant = await this.findOne(id);
-
-        if (!variant.trackInventory) {
-            throw new BadRequestException(
-                `Biến thể "${variant.sku}" không theo dõi tồn kho (trackInventory = false)`,
-            );
-        }
-        if (this.isDerivedBundle(variant)) {
-            throw new BadRequestException(
-                'Tồn kho combo derived_from_components suy ra từ thành phần — ' +
-                    'điều chỉnh kho của thành phần thay vì combo',
-            );
-        }
-
-        const stockBefore = variant.stock;
-        const nextStock = variant.stock + delta;
-        if (nextStock < 0) {
-            throw new BadRequestException(
-                `Tồn kho không đủ: hiện có ${variant.stock}, yêu cầu giảm ${Math.abs(delta)}`,
-            );
-        }
-
-        variant.stock = nextStock;
-
-        const saved = await this.variantsRepository.save(variant);
-        await this.productsRepository.refreshAggregates(saved.productId);
-        await this.bundlesService.refreshBundlesContaining([saved.id]);
-
-        await this.inventoryService.recordManualMovement({
-            variantId: saved.id,
-            type: delta > 0 ? InventoryTransactionType.IN : InventoryTransactionType.OUT,
-            reasonCode: InventoryReasonCode.STOCKTAKE_ADJUSTMENT,
-            quantity: Math.abs(delta),
-            stockBefore,
-            stockAfter: saved.stock,
-            referenceType: InventoryReferenceType.MANUAL,
+        // Khoá dòng, kiểm tra, cộng/trừ và ghi sổ kho: một transaction trong InventoryService
+        await this.inventoryService.adjustStock(id, delta, {
             performedById,
             note: reason ?? null,
         });
-
-        return saved;
+        await this.bundlesService.refreshBundlesContaining([id]);
+        return this.findOne(id);
     }
 
     /** Biến thể có tồn kho <= ngưỡng cảnh báo. */

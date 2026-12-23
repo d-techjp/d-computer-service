@@ -1,4 +1,5 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Exclude } from 'class-transformer';
 import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 import { SoftDeletableEntity } from '../../../common/entities/base.entity';
 import { ColumnNumericTransformer } from '../../../common/transformers/numeric.transformer';
@@ -165,6 +166,16 @@ export class Order extends SoftDeletableEntity {
     })
     @Column({ type: 'uuid', nullable: true })
     pcBuildId: string | null;
+
+    /**
+     * Mã chống tạo trùng do bên gọi cấp (header `Idempotency-Key`). Gửi lại cùng mã
+     * thì nhận về chính đơn này — xem `OrdersService.create`. Không lộ ra response.
+     */
+    @ApiHideProperty()
+    @Exclude()
+    @Index('uq_orders_idempotency_key', { unique: true, where: '"idempotency_key" IS NOT NULL' })
+    @Column({ type: 'varchar', length: 100, nullable: true })
+    idempotencyKey: string | null;
 
     @ApiPropertyOptional({
         format: 'uuid',

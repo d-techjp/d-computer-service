@@ -6,7 +6,6 @@ import {
     IsBoolean,
     IsEnum,
     IsInt,
-    IsNumber,
     IsOptional,
     IsString,
     IsUUID,
@@ -25,6 +24,9 @@ import {
 } from '../../../common/transformers/transform.helpers';
 import { SKU_MESSAGE, SKU_RULE } from '../../../common/utils/sku-code.util';
 import { BundleInventoryPolicy } from '../entities/product-variant.entity';
+
+/** JPY không có đơn vị lẻ: giá lẻ thì đơn COD vẫn qua nhưng Stripe từ chối sau khi đơn đã tạo. */
+export const YEN_INTEGER_MESSAGE = 'Giá phải là số yên nguyên, không có phần lẻ';
 
 /**
  * Dùng chung cho hai đường vào:
@@ -66,20 +68,20 @@ export class CreateVariantDto {
 
     @ApiProperty({ example: 15990000 })
     @Type(() => Number)
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsInt({ message: YEN_INTEGER_MESSAGE })
     @Min(0)
     price: number;
 
     @ApiPropertyOptional({ example: 17990000, description: 'Phải >= price' })
     @Type(() => Number)
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsInt({ message: YEN_INTEGER_MESSAGE })
     @Min(0)
     @IsOptional()
     compareAtPrice?: number;
 
     @ApiPropertyOptional({ example: 12000000, description: 'Giá vốn — chỉ nội bộ' })
     @Type(() => Number)
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsInt({ message: YEN_INTEGER_MESSAGE })
     @Min(0)
     @IsOptional()
     costPrice?: number;
