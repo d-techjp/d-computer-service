@@ -191,7 +191,11 @@ export class AdminProductsController {
     }
 
     @Patch(':id/variants')
-    @LogActivity({ action: ActivityAction.UPDATE, resource: 'product_variant' })
+    @LogActivity({
+        action: ActivityAction.UPDATE,
+        resource: 'product_variant',
+        subject: 'product_variants',
+    })
     @ApiOperation({
         summary: 'Sửa hàng loạt biến thể của cùng một sản phẩm',
         description:
@@ -209,7 +213,11 @@ export class AdminProductsController {
     }
 
     @Post(':id/variants/generate')
-    @LogActivity({ action: ActivityAction.CREATE, resource: 'product_variant' })
+    @LogActivity({
+        action: ActivityAction.CREATE,
+        resource: 'product_variant',
+        subject: 'product_variants',
+    })
     @ApiOperation({
         summary: 'Sinh biến thể cho mọi tổ hợp option chưa có',
         description:

@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ActivityLogsService } from './activity-logs.service';
+import { AuditSnapshotService } from './application/audit-snapshot.service';
 import { AdminActivityLogsController } from './admin/admin-activity-logs.controller';
 import { ClientActivityLogsController } from './client/client-activity-logs.controller';
 import { ActivityLogsRepository } from './domain/activity-logs.repository';
@@ -17,8 +18,9 @@ import { TypeOrmActivityLogsRepository } from './infrastructure/typeorm-activity
     controllers: [ClientActivityLogsController, AdminActivityLogsController],
     providers: [
         ActivityLogsService,
+        AuditSnapshotService,
         { provide: ActivityLogsRepository, useClass: TypeOrmActivityLogsRepository },
     ],
-    exports: [ActivityLogsService],
+    exports: [ActivityLogsService, AuditSnapshotService],
 })
 export class ActivityLogsModule {}

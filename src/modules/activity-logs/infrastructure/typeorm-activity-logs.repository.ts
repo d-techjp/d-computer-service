@@ -28,7 +28,7 @@ export class TypeOrmActivityLogsRepository extends ActivityLogsRepository {
         const qb = this.repo
             .createQueryBuilder('log')
             .leftJoin('log.user', 'user')
-            .addSelect(['user.id', 'user.email', 'user.fullName']);
+            .addSelect(['user.id', 'user.email', 'user.fullName', 'user.username']);
 
         if (criteria.userId) qb.andWhere('log.userId = :userId', { userId: criteria.userId });
         if (criteria.action) qb.andWhere('log.action = :action', { action: criteria.action });
@@ -40,9 +40,10 @@ export class TypeOrmActivityLogsRepository extends ActivityLogsRepository {
         }
         if (criteria.status) qb.andWhere('log.status = :status', { status: criteria.status });
         if (criteria.search) {
-            qb.andWhere('(log.description ILIKE :search OR log.path ILIKE :search)', {
-                search: `%${criteria.search}%`,
-            });
+            qb.andWhere(
+                '(log.description ILIKE :search OR log.path ILIKE :search OR log.resourceName ILIKE :search)',
+                { search: `%${criteria.search}%` },
+            );
         }
         if (criteria.from && criteria.to) {
             qb.andWhere('log.createdAt BETWEEN :from AND :to', {

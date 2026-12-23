@@ -9,6 +9,7 @@ import {
     PrimaryGeneratedColumn,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
+import type { AuditChange } from '../application/audit-diff';
 import { ActivityStatus } from '../enums/activity-action.enum';
 
 /**
@@ -46,6 +47,21 @@ export class ActivityLog {
     @ApiPropertyOptional({ description: 'Id bản ghi bị tác động' })
     @Column({ type: 'varchar', length: 64, nullable: true })
     resourceId: string | null;
+
+    @ApiPropertyOptional({
+        example: 'PC D-19 Gaming Intel Core i7-14700KF',
+        description:
+            'Tên đối tượng chụp lúc ghi log (tên sản phẩm, mã đơn…) — vẫn đọc được sau khi đối tượng bị xoá',
+    })
+    @Column({ type: 'varchar', length: 255, nullable: true })
+    resourceName: string | null;
+
+    @ApiPropertyOptional({
+        description: 'Các trường đã đổi: `[{ field, target?, before, after }]`',
+        example: [{ field: 'price', before: 170000, after: 165000 }],
+    })
+    @Column({ type: 'jsonb', nullable: true })
+    changes: AuditChange[] | null;
 
     @ApiProperty({ enum: ActivityStatus })
     @Column({ type: 'enum', enum: ActivityStatus, default: ActivityStatus.SUCCESS })

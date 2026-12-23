@@ -32,7 +32,11 @@ export class AdminInventoryTransactionsController {
     }
 
     @Post('import')
-    @LogActivity({ action: ActivityAction.CREATE, resource: 'inventory_import' })
+    @LogActivity({
+        action: ActivityAction.CREATE,
+        resource: 'inventory_import',
+        subjectIdBody: 'variantId',
+    })
     @ApiOperation({ summary: 'Nhập kho thủ công (hàng mới, khách trả hàng, kiểm kê...)' })
     import(
         @Body() dto: CreateInventoryImportDto,
@@ -42,7 +46,11 @@ export class AdminInventoryTransactionsController {
     }
 
     @Post('export')
-    @LogActivity({ action: ActivityAction.CREATE, resource: 'inventory_export' })
+    @LogActivity({
+        action: ActivityAction.CREATE,
+        resource: 'inventory_export',
+        subjectIdBody: 'variantId',
+    })
     @ApiOperation({
         summary: 'Xuất kho thủ công (hàng lỗi, thất thoát, kiểm kê...)',
         description: 'Không dùng cho bán hàng — đơn hàng tự trừ/ghi sổ kho khi tạo đơn.',

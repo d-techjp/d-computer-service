@@ -88,7 +88,11 @@ export class AdminAttributesController {
     }
 
     @Patch(':id/values/:valueId')
-    @LogActivity({ action: ActivityAction.UPDATE, resource: 'attribute_value' })
+    @LogActivity({
+        action: ActivityAction.UPDATE,
+        resource: 'attribute_value',
+        resourceIdParam: 'valueId',
+    })
     @ApiOkResponse({ type: AttributeValue })
     @ApiOperation({
         summary: 'Sửa giá trị / thứ tự',
@@ -104,7 +108,11 @@ export class AdminAttributesController {
 
     @Delete(':id/values/:valueId')
     @HttpCode(HttpStatus.NO_CONTENT)
-    @LogActivity({ action: ActivityAction.DELETE, resource: 'attribute_value' })
+    @LogActivity({
+        action: ActivityAction.DELETE,
+        resource: 'attribute_value',
+        resourceIdParam: 'valueId',
+    })
     @ApiOperation({
         summary: 'Xoá giá trị',
         description: 'Sản phẩm đang gắn giá trị này mất luôn gán đó.',
