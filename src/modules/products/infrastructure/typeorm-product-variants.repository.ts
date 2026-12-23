@@ -25,6 +25,21 @@ export class TypeOrmProductVariantsRepository extends ProductVariantsRepository 
         return this.repo.save(variants);
     }
 
+    saveDetails(
+        variants: ProductVariant[],
+        stockSetIds: ReadonlySet<string>,
+    ): Promise<ProductVariant[]> {
+        // TypeORM bỏ qua cột có giá trị `undefined` khi lưu, nên bản sao thiếu
+        // `stock` / `soldCount` thì hai cột đó giữ nguyên giá trị đang có trong DB.
+        const copies = variants.map((variant) => {
+            const copy: Partial<ProductVariant> = this.repo.create({ ...variant });
+            delete copy.soldCount;
+            if (!stockSetIds.has(variant.id)) delete copy.stock;
+            return copy as ProductVariant;
+        });
+        return this.repo.save(copies);
+    }
+
     findById(id: string): Promise<ProductVariant | null> {
         return this.repo.findOne({
             where: { id },

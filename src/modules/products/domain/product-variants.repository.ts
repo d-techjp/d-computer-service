@@ -7,6 +7,18 @@ export abstract class ProductVariantsRepository {
 
     abstract saveMany(variants: ProductVariant[]): Promise<ProductVariant[]>;
 
+    /**
+     * Lưu phần thông tin admin sửa (giá, tên, ảnh, vị trí…) mà KHÔNG ghi `soldCount`,
+     * và chỉ ghi `stock` cho biến thể có id trong `stockSetIds` (admin chủ động đặt lại).
+     *
+     * Biến thể được đọc lên từ trước; trong lúc đó một đơn hàng có thể đã trừ kho.
+     * Lưu cả bản ghi sẽ ghi số tồn cũ đè lên, dù admin chỉ sửa giá.
+     */
+    abstract saveDetails(
+        variants: ProductVariant[],
+        stockSetIds: ReadonlySet<string>,
+    ): Promise<ProductVariant[]>;
+
     /** Kèm `product` để service kiểm tra productType mà không cần query thêm. */
     abstract findById(id: string): Promise<ProductVariant | null>;
 

@@ -5,17 +5,17 @@ import {
     BundleInventoryPolicy,
     ProductVariant,
 } from '../../products/entities/product-variant.entity';
-import {
-    InventoryRepository,
-    type RecordMovementInput,
-    type VariantStockRow,
-} from '../domain/inventory.repository';
+import { InventoryRepository, type VariantStockRow } from '../domain/inventory.repository';
 import type { CreateInventoryExportDto } from '../dto/create-inventory-export.dto';
 import type { CreateInventoryImportDto } from '../dto/create-inventory-import.dto';
 import type { QueryInventoryStockDto } from '../dto/query-inventory-stock.dto';
 import type { QueryInventoryTransactionDto } from '../dto/query-inventory-transaction.dto';
 import { InventoryTransaction } from '../entities/inventory-transaction.entity';
-import { InventoryReferenceType, InventoryTransactionType } from '../enums/inventory.enum';
+import {
+    InventoryReasonCode,
+    InventoryReferenceType,
+    InventoryTransactionType,
+} from '../enums/inventory.enum';
 
 @Injectable()
 export class InventoryService {
@@ -122,12 +122,44 @@ export class InventoryService {
     }
 
     /**
-     * Ghi sổ cho một thao tác đã tự trừ/cộng kho ở nơi khác (vd
-     * `ProductVariantsService.adjustStock`) — không khoá/mutate `stock`, chỉ ghi
-     * thêm một dòng. Gọi *sau khi* nơi đó đã lưu variant thành công.
+     * Điều chỉnh tồn kho theo số chênh (kiểm kê): `delta` dương là cộng, âm là trừ.
+     *
+     * Khoá dòng biến thể rồi mới đọc tồn kho: một đơn hàng chen vào giữa lúc admin
+     * đang sửa không bị ghi đè mất (đọc 5, đơn trừ còn 4, cộng 10 phải ra 14 chứ
+     * không phải 15). Dòng sổ kho ghi cùng transaction nên không lệch với tồn thật.
      */
-    recordManualMovement(data: RecordMovementInput): Promise<InventoryTransaction> {
-        return this.inventoryRepository.recordStandalone(data);
+    adjustStock(
+        variantId: string,
+        delta: number,
+        actor: { performedById: string | null; note: string | null },
+    ): Promise<InventoryTransaction> {
+        return this.inventoryRepository.runTransaction(async (uow) => {
+            const variant = await uow.lockVariant(variantId);
+            this.assertAdjustable(variant);
+
+            const stockBefore = variant.stock;
+            if (stockBefore + delta < 0) {
+                throw new BadRequestException(
+                    `Tồn kho không đủ: hiện có ${stockBefore}, yêu cầu giảm ${Math.abs(delta)}`,
+                );
+            }
+            variant.stock = stockBefore + delta;
+            await uow.saveVariant(variant);
+
+            const transaction = await uow.recordMovement({
+                variantId: variant.id,
+                type: delta > 0 ? InventoryTransactionType.IN : InventoryTransactionType.OUT,
+                reasonCode: InventoryReasonCode.STOCKTAKE_ADJUSTMENT,
+                quantity: Math.abs(delta),
+                stockBefore,
+                stockAfter: variant.stock,
+                referenceType: InventoryReferenceType.MANUAL,
+                ...actor,
+            });
+
+            await uow.refreshProductAggregates(variant.productId);
+            return transaction;
+        });
     }
 
     private assertAdjustable(variant: ProductVariant): void {
