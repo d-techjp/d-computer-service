@@ -5,6 +5,7 @@ import {
     DataSource,
     type EntityManager,
     In,
+    QueryFailedError,
     Repository,
     type SelectQueryBuilder,
 } from 'typeorm';
@@ -23,6 +24,9 @@ import { OrderStatus } from '../enums/order.enum';
 import type { QueryOrderDto } from '../dto/query-order.dto';
 import { OrderItem } from '../entities/order-item.entity';
 import { Order } from '../entities/order.entity';
+
+const PG_UNIQUE_VIOLATION = '23505';
+const IDEMPOTENCY_KEY_INDEX = 'uq_orders_idempotency_key';
 
 const SORTABLE_COLUMNS = ['createdAt', 'updatedAt', 'total', 'status', 'code'] as const;
 
@@ -139,6 +143,22 @@ export class TypeOrmOrdersRepository extends OrdersRepository {
 
     findByCode(code: string): Promise<Order | null> {
         return this.repo.findOne({ where: { code }, relations: { items: true, user: true } });
+    }
+
+    findByIdempotencyKey(idempotencyKey: string): Promise<Order | null> {
+        return this.repo.findOne({
+            where: { idempotencyKey },
+            relations: { items: true, user: true },
+        });
+    }
+
+    isIdempotencyConflict(error: unknown): boolean {
+        if (!(error instanceof QueryFailedError)) return false;
+        const driverError = error.driverError as { code?: string; constraint?: string };
+        return (
+            driverError.code === PG_UNIQUE_VIOLATION &&
+            driverError.constraint === IDEMPOTENCY_KEY_INDEX
+        );
     }
 
     save(order: Order): Promise<Order> {

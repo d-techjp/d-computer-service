@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type Stripe from 'stripe';
+import { OrderIdempotencyService } from '../../orders/application/order-idempotency.service';
 import { OrdersService } from '../../orders/application/orders.service';
 import { UsersService } from '../../users/application/users.service';
 import type { Order } from '../../orders/entities/order.entity';
@@ -51,6 +52,7 @@ export class PosTerminalService {
     constructor(
         private readonly stripe: StripeGateway,
         private readonly ordersService: OrdersService,
+        private readonly orderIdempotency: OrderIdempotencyService,
         private readonly usersService: UsersService,
         private readonly staff: PosStaffService,
         configService: ConfigService,
@@ -93,7 +95,7 @@ export class PosTerminalService {
     async createOrder(
         dto: CreatePosOrderDto,
         actorId: string,
-        extra: { assemblyFee?: number; pcBuildId?: string } = {},
+        extra: { assemblyFee?: number; pcBuildId?: string; idempotencyKey?: string } = {},
     ): Promise<Order> {
         const paymentMethod = dto.paymentMethod ?? PaymentMethod.STRIPE_TERMINAL;
         const viaTerminal = paymentMethod === PaymentMethod.STRIPE_TERMINAL;
@@ -101,30 +103,38 @@ export class PosTerminalService {
         if (viaTerminal) this.stripe.assertConfigured();
         const customerId = await this.resolveCustomerId(dto);
         const salesStaff = await this.staff.resolve(dto.salesStaffId, actorId);
-        return this.ordersService.create(
-            {
-                items: dto.items,
-                paymentMethod,
-                shippingAddress: {
-                    fullName: dto.customerName || WALK_IN_CUSTOMER_NAME,
-                    phone: dto.customerPhone ?? '',
-                    // Không giao hàng: địa chỉ chỉ để in 請求書, nên gom cả vào một dòng
-                    street: dto.customerAddress ?? '',
-                    province: '',
+        // Thu ngân bấm lại sau khi mất mạng: cùng mã thì nhận về đơn đã tạo, không sinh đơn thứ hai
+        return this.orderIdempotency.run(extra.idempotencyKey, () =>
+            this.ordersService.create(
+                {
+                    items: dto.items,
+                    paymentMethod,
+                    shippingAddress: {
+                        fullName: dto.customerName || WALK_IN_CUSTOMER_NAME,
+                        phone: dto.customerPhone ?? '',
+                        // Không giao hàng: địa chỉ chỉ để in 請求書, nên gom cả vào một dòng
+                        street: dto.customerAddress ?? '',
+                        province: '',
+                    },
+                    customerEmail: dto.customerEmail,
+                    note: dto.note,
+                    locale: 'ja',
                 },
-                customerEmail: dto.customerEmail,
-                note: dto.note,
-                locale: 'ja',
-            },
-            customerId,
-            { discount: dto.discount ?? 0, shippingFee: 0, assemblyFee: extra.assemblyFee ?? 0 },
-            {
-                awaitingPayment: viaTerminal,
-                channel: OrderChannel.IN_STORE,
-                pcBuildId: extra.pcBuildId,
-                salesStaff,
-                source: dto.source,
-            },
+                customerId,
+                {
+                    discount: dto.discount ?? 0,
+                    shippingFee: 0,
+                    assemblyFee: extra.assemblyFee ?? 0,
+                },
+                {
+                    awaitingPayment: viaTerminal,
+                    channel: OrderChannel.IN_STORE,
+                    pcBuildId: extra.pcBuildId,
+                    salesStaff,
+                    source: dto.source,
+                    idempotencyKey: extra.idempotencyKey,
+                },
+            ),
         );
     }
 

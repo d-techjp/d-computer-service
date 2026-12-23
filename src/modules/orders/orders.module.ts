@@ -4,6 +4,7 @@ import { ProductsModule } from '../products/products.module';
 import { RbacModule } from '../rbac/rbac.module';
 import { SiteSettingsModule } from '../site-settings/site-settings.module';
 import { AdminOrdersController } from './admin/admin-orders.controller';
+import { OrderIdempotencyService } from './application/order-idempotency.service';
 import { OrderReceiptService } from './application/order-receipt.service';
 import { OrderSourceService } from './application/order-source.service';
 import { OrdersService } from './application/orders.service';
@@ -24,12 +25,13 @@ import { TypeOrmOrdersRepository } from './infrastructure/typeorm-orders.reposit
     controllers: [ClientOrdersController, AdminOrdersController],
     providers: [
         OrdersService,
+        OrderIdempotencyService,
         OrderReceiptService,
         OrderSourceService,
         ClientOrdersService,
         { provide: OrdersRepository, useClass: TypeOrmOrdersRepository },
     ],
     // Chỉ export service lõi — module khác dùng nghiệp vụ chung, không dùng bản siết cho khách
-    exports: [OrdersService],
+    exports: [OrdersService, OrderIdempotencyService],
 })
 export class OrdersModule {}
