@@ -3,6 +3,7 @@ import { collectDefaultMetrics, Counter, Histogram, Registry } from 'prom-client
 import { ORDER_STATUS_TRANSITIONS, OrderChannel, OrderSource } from '../../orders/enums/order.enum';
 
 export type HttpLabels = { method: string; route: string; status_code: string };
+type ApiKeyLabels = { key: string; route: string; status_code: string };
 const REFUND_OUTCOMES = ['ok', 'error'] as const;
 export type RefundOutcome = (typeof REFUND_OUTCOMES)[number];
 const MAIL_OUTCOMES = ['sent', 'failed', 'skipped'] as const;
@@ -69,6 +70,11 @@ export class MetricsService implements OnModuleInit {
         registers: [this.registry],
     });
 
+    /** Series API key đã được Prometheus thấy ở 0 — từ đây cộng thẳng. */
+    private readonly scrapedApiKeySeries = new Set<string>();
+    /** Lần đếm của series mới, giữ lại tới sau lần scrape đầu tiên (xem `apiKeyRequest`). */
+    private readonly pendingApiKeyCounts = new Map<string, { labels: ApiKeyLabels; n: number }>();
+
     constructor() {
         this.initZeroSeries();
     }
@@ -100,8 +106,10 @@ export class MetricsService implements OnModuleInit {
         return this.registry.contentType;
     }
 
-    render(): Promise<string> {
-        return this.registry.metrics();
+    async render(): Promise<string> {
+        const body = await this.registry.metrics();
+        this.flushPendingApiKeyCounts();
+        return body;
     }
 
     observeHttp(labels: HttpLabels, seconds: number): void {
@@ -124,7 +132,33 @@ export class MetricsService implements OnModuleInit {
         this.mailSent.inc({ outcome });
     }
 
+    /**
+     * Key là dữ liệu admin tạo (không liệt kê trước được như enum) nên không tạo sẵn ở 0 lúc
+     * boot. Thay vào đó series mới được dựng ở 0 và giữ số đếm lại; lần scrape đầu tiên thấy 0,
+     * sau đó mới cộng vào — nếu không, lần gọi đầu của mỗi key/route/mã sẽ bị increase() bỏ qua.
+     */
     apiKeyRequest(key: string, route: string, statusCode: string): void {
-        this.apiKeyRequests.inc({ key, route, status_code: statusCode });
+        const labels: ApiKeyLabels = { key, route, status_code: statusCode };
+        const id = `${key}|${route}|${statusCode}`;
+        if (this.scrapedApiKeySeries.has(id)) {
+            this.apiKeyRequests.inc(labels);
+            return;
+        }
+        const pending = this.pendingApiKeyCounts.get(id);
+        if (pending) {
+            pending.n += 1;
+            return;
+        }
+        this.apiKeyRequests.inc(labels, 0);
+        this.pendingApiKeyCounts.set(id, { labels, n: 1 });
+    }
+
+    /** Gọi sau khi đã render: Prometheus vừa nhận mốc 0, giờ cộng phần đã giữ lại. */
+    private flushPendingApiKeyCounts(): void {
+        for (const [id, { labels, n }] of this.pendingApiKeyCounts) {
+            this.apiKeyRequests.inc(labels, n);
+            this.scrapedApiKeySeries.add(id);
+        }
+        this.pendingApiKeyCounts.clear();
     }
 }
