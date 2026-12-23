@@ -5,7 +5,6 @@ import {
     ArrayMinSize,
     IsArray,
     IsInt,
-    IsNumber,
     IsOptional,
     IsString,
     Matches,
@@ -14,6 +13,7 @@ import {
     MinLength,
     ValidateNested,
 } from 'class-validator';
+import { YEN_INTEGER_MESSAGE } from './create-variant.dto';
 import { toTrimmed, toUpperTrimmed } from '../../../common/transformers/transform.helpers';
 import { SKU_MESSAGE, SKU_RULE } from '../../../common/utils/sku-code.util';
 
@@ -86,7 +86,7 @@ export class GenerateVariantsDto {
 
     @ApiProperty({ example: 15990000, description: 'Giá khởi tạo cho mọi biến thể sinh ra' })
     @Type(() => Number)
-    @IsNumber({ maxDecimalPlaces: 2 })
+    @IsInt({ message: YEN_INTEGER_MESSAGE })
     @Min(0)
     price: number;
 
