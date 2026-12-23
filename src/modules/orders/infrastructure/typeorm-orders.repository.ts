@@ -165,6 +165,10 @@ export class TypeOrmOrdersRepository extends OrdersRepository {
         return this.repo.save(order);
     }
 
+    async patch(id: string, values: Parameters<OrdersRepository['patch']>[1]): Promise<void> {
+        await this.repo.update({ id }, values);
+    }
+
     runTransaction<T>(work: (unitOfWork: OrdersUnitOfWork) => Promise<T>): Promise<T> {
         return this.dataSource.transaction((manager) => work(this.buildUnitOfWork(manager)));
     }

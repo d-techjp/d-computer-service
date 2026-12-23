@@ -471,23 +471,22 @@ export class OrdersService {
         return granted.includes(PermissionCode.ORDERS_MANAGE);
     }
 
+    // Ba hàm dưới chỉ ghi đúng cột của mình (`patch`), không lưu lại cả đơn: webhook
+    // Stripe có thể đang chốt đơn cùng lúc, lưu cả đơn sẽ ghi đè trạng thái nó vừa đổi.
     async updatePaymentStatus(id: string, paymentStatus: PaymentStatus): Promise<Order> {
-        const order = await this.findOne(id);
-        order.paymentStatus = paymentStatus;
-        return this.ordersRepository.save(order);
+        await this.ordersRepository.patch(id, { paymentStatus });
+        return this.findOne(id);
     }
 
     async attachStripeSession(id: string, sessionId: string): Promise<Order> {
-        const order = await this.findOne(id);
-        order.stripeCheckoutSessionId = sessionId;
-        return this.ordersRepository.save(order);
+        await this.ordersRepository.patch(id, { stripeCheckoutSessionId: sessionId });
+        return this.findOne(id);
     }
 
     /** Đơn tại quầy: ghi PaymentIntent vừa đẩy xuống máy POS (thử lại thì ghi đè). */
     async attachPaymentIntent(id: string, paymentIntentId: string): Promise<Order> {
-        const order = await this.findOne(id);
-        order.stripePaymentIntentId = paymentIntentId;
-        return this.ordersRepository.save(order);
+        await this.ordersRepository.patch(id, { stripePaymentIntentId: paymentIntentId });
+        return this.findOne(id);
     }
 
     /**

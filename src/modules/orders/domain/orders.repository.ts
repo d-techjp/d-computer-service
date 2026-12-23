@@ -88,6 +88,18 @@ export abstract class OrdersRepository {
 
     abstract save(order: Order): Promise<Order>;
 
+    /**
+     * Ghi ĐÚNG các cột được đưa vào bằng một câu UPDATE. Dùng cho thao tác chỉ gắn
+     * thêm thông tin thanh toán: đọc cả đơn lên rồi `save` lại sẽ ghi đè trạng thái
+     * mà webhook Stripe vừa đổi trong lúc đó (đơn đã trả tiền quay về chờ thanh toán).
+     */
+    abstract patch(
+        id: string,
+        values: Partial<
+            Pick<Order, 'paymentStatus' | 'stripeCheckoutSessionId' | 'stripePaymentIntentId'>
+        >,
+    ): Promise<void>;
+
     abstract customerStats(userId: string): Promise<CustomerOrderStats>;
 
     abstract runTransaction<T>(work: (unitOfWork: OrdersUnitOfWork) => Promise<T>): Promise<T>;
