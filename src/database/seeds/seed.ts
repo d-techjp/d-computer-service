@@ -98,6 +98,13 @@ async function seedAdmin(ds: DataSource): Promise<User> {
         return existing;
     }
 
+    // Mật khẩu mặc định nằm trong mã nguồn và tài liệu — ai cũng biết. Chỉ dùng được ở máy dev.
+    if (process.env.NODE_ENV === 'production' && !process.env.SEED_ADMIN_PASSWORD) {
+        throw new Error(
+            'Production phải đặt SEED_ADMIN_PASSWORD trước khi seed — không tạo admin bằng mật khẩu mặc định',
+        );
+    }
+
     const adminRole = await ds.getRepository(Role).findOneOrFail({
         where: { code: RoleCode.ADMIN },
     });

@@ -17,6 +17,9 @@ export const envValidationSchema = Joi.object({
     // Cổng nội bộ cho Prometheus scrape; 0 = tắt
     METRICS_PORT: Joi.number().port().default(9464),
 
+    // Trang Swagger /api/docs/*. Bỏ trống: production tắt, môi trường khác bật
+    SWAGGER_ENABLED: Joi.boolean().truthy('1').falsy('0'),
+
     DB_URL: Joi.string().required(),
     DB_RUN_MIGRATIONS: Joi.boolean().truthy('1').falsy('0').default(false),
 

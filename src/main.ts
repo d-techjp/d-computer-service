@@ -58,23 +58,41 @@ async function bootstrap(): Promise<void> {
 
     app.enableShutdownHooks();
 
-    // Tài liệu tách biệt để mỗi bên (storefront, quản trị, sổ bán hàng) chỉ thấy API của mình
-    const document = createOpenApiDocument(app);
-    for (const audience of API_AUDIENCES) {
-        SwaggerModule.setup(
-            `${apiPrefix}/docs/${audience}`,
-            app,
-            pickAudience(document, audience),
-            { swaggerOptions: { persistAuthorization: true } },
-        );
+    // Tài liệu tách biệt để mỗi bên (storefront, quản trị, sổ bán hàng) chỉ thấy API của mình.
+    // Production mặc định tắt: trang này liệt kê toàn bộ API quản trị cho bất kỳ ai mở link.
+    // Cần cho đối tác xem thì bật `SWAGGER_ENABLED=true`.
+    const docsEnabled = config.get<boolean>('app.docsEnabled', false);
+    if (docsEnabled) {
+        const document = createOpenApiDocument(app);
+        for (const audience of API_AUDIENCES) {
+            SwaggerModule.setup(
+                `${apiPrefix}/docs/${audience}`,
+                app,
+                pickAudience(document, audience),
+                { swaggerOptions: { persistAuthorization: true } },
+            );
+        }
     }
 
     await app.listen(port);
 
     const logger = new Logger('Bootstrap');
+    // Không chặn boot: production đang chạy với khoá hiện có, từ chối khởi động là sập cả shop
+    if (
+        config.get<string>('app.env') === 'production' &&
+        config.get<string>('jwt.secret', '').length < 32
+    ) {
+        logger.warn(
+            'JWT_SECRET ngắn hơn 32 ký tự — nên thay bằng chuỗi ngẫu nhiên dài hơn (đổi là mọi người phải đăng nhập lại)',
+        );
+    }
     logger.log(`Server chạy tại http://localhost:${port}/${apiPrefix}/${apiVersion}`);
-    for (const audience of API_AUDIENCES) {
-        logger.log(`Swagger ${audience}: http://localhost:${port}/${apiPrefix}/docs/${audience}`);
+    if (docsEnabled) {
+        for (const audience of API_AUDIENCES) {
+            logger.log(
+                `Swagger ${audience}: http://localhost:${port}/${apiPrefix}/docs/${audience}`,
+            );
+        }
     }
 }
 

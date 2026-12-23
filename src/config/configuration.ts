@@ -16,6 +16,8 @@ export const configuration = () => ({
         port: toInt(process.env.PORT, 3000),
         apiPrefix: process.env.API_PREFIX ?? 'api',
         apiVersion: process.env.API_VERSION ?? 'v1',
+        // Trang Swagger. Để trống thì theo môi trường: production = tắt, còn lại = bật
+        docsEnabled: toBool(process.env.SWAGGER_ENABLED, process.env.NODE_ENV !== 'production'),
         // Để trống thì theo môi trường: production = info, còn lại = debug
         logLevel:
             process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
@@ -75,7 +77,7 @@ export const configuration = () => ({
     seed: {
         adminUsername: process.env.SEED_ADMIN_USERNAME ?? 'admin',
         adminEmail: process.env.SEED_ADMIN_EMAIL ?? 'admin@dcomputer.local',
-        adminPassword: process.env.SEED_ADMIN_PASSWORD ?? '123123',
+        adminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'Admin@123456',
         adminName: process.env.SEED_ADMIN_NAME ?? 'System Administrator',
     },
 });
