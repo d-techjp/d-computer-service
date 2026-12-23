@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../../common/interfaces/authenticated-user.interface';
+import { OrderIdempotencyService } from '../../orders/application/order-idempotency.service';
 import { OrdersService } from '../../orders/application/orders.service';
 import {
     type EffectivePaymentMethods,
@@ -27,6 +28,7 @@ export class CheckoutService {
     constructor(
         private readonly cartsService: CartsService,
         private readonly ordersService: OrdersService,
+        private readonly orderIdempotency: OrderIdempotencyService,
         private readonly paymentSettings: PaymentSettingsService,
     ) {}
 
@@ -44,8 +46,26 @@ export class CheckoutService {
      * Đặt hàng. Tái dùng nguyên `OrdersService.create` — nơi đã có sẵn khoá
      * `FOR UPDATE`, kiểm tồn kho, bung combo, trừ kho và ghi sổ kho trong một
      * transaction. Đơn ra đời với `status = pending` (mặc định của entity).
+     *
+     * `idempotencyKey`: khách bấm lại sau khi mất mạng thì gửi CÙNG mã và nhận về đơn đã
+     * tạo. Phải tra mã TRƯỚC mọi thứ khác: lần gửi lại thì giỏ đã đóng, đi tiếp là báo
+     * "không tìm thấy giỏ hàng" cho một đơn thật ra đã đặt xong.
      */
-    async placeOrder(dto: PlaceOrderDto, user?: AuthenticatedUser): Promise<Order> {
+    placeOrder(
+        dto: PlaceOrderDto,
+        user?: AuthenticatedUser,
+        idempotencyKey?: string,
+    ): Promise<Order> {
+        return this.orderIdempotency.run(idempotencyKey, () =>
+            this.placeNewOrder(dto, user, idempotencyKey),
+        );
+    }
+
+    private async placeNewOrder(
+        dto: PlaceOrderDto,
+        user: AuthenticatedUser | undefined,
+        idempotencyKey: string | undefined,
+    ): Promise<Order> {
         if (dto.paymentMethod === PaymentMethod.STRIPE) {
             throw new BadRequestException('Thanh toán online dùng POST /checkout/stripe');
         }
@@ -57,7 +77,9 @@ export class CheckoutService {
             }
         }
 
-        const { cart, order } = await this.createOrderFromCart({ ...dto, paymentMethod }, user);
+        const { cart, order } = await this.createOrderFromCart({ ...dto, paymentMethod }, user, {
+            idempotencyKey,
+        });
 
         // Ngoài transaction đặt hàng: `OrdersUnitOfWork` là cửa duy nhất vào đó và
         // mở rộng nó chỉ để đóng giỏ là không đáng. Hỏng ở đây thì đơn vẫn đúng,
@@ -95,7 +117,7 @@ export class CheckoutService {
     private async createOrderFromCart(
         dto: PlaceOrderDto & { paymentMethod: PaymentMethod },
         user: AuthenticatedUser | undefined,
-        options: { awaitingPayment?: boolean } = {},
+        options: { awaitingPayment?: boolean; idempotencyKey?: string } = {},
     ): Promise<{ cart: Cart; order: Order }> {
         const cart = await this.loadCheckoutableCart(dto.cartId, user);
 

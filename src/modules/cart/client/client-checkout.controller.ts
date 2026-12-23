@@ -1,5 +1,11 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Headers, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import {
+    ApiCreatedResponse,
+    ApiHeader,
+    ApiOkResponse,
+    ApiOperation,
+    ApiTags,
+} from '@nestjs/swagger';
 import { LogActivity } from '../../../common/decorators/activity-log.decorator';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
@@ -7,6 +13,10 @@ import { RateLimit } from '../../../common/decorators/rate-limit.decorator';
 import { PLACE_ORDER_RATE_LIMIT } from '../../orders/enums/order-rate-limit';
 import { OptionalJwtAuthGuard } from '../../../common/guards/optional-jwt-auth.guard';
 import type { AuthenticatedUser } from '../../../common/interfaces/authenticated-user.interface';
+import {
+    IDEMPOTENCY_HEADER,
+    parseIdempotencyKey,
+} from '../../../common/utils/idempotency-key.util';
 import { ActivityAction } from '../../activity-logs/enums/activity-action.enum';
 import { Order } from '../../orders/entities/order.entity';
 import { CheckoutService } from '../application/checkout.service';
@@ -45,6 +55,14 @@ export class ClientCheckoutController {
     @Post()
     @LogActivity({ action: ActivityAction.ORDER_PLACED, resource: 'order' })
     @ApiCreatedResponse({ type: Order })
+    @ApiHeader({
+        name: IDEMPOTENCY_HEADER,
+        required: false,
+        example: '6f1b8f0e-7c1d-4d5e-9a53-2d0f5c8f9b11',
+        description:
+            'Mã riêng của lần đặt hàng này. Gửi lại do mất mạng thì GIỮ NGUYÊN mã: server trả ' +
+            'về đơn đã tạo thay vì báo giỏ hàng không còn',
+    })
     @ApiOperation({
         summary: 'Đặt hàng',
         description:
@@ -55,7 +73,8 @@ export class ClientCheckoutController {
     placeOrder(
         @Body() dto: PlaceOrderDto,
         @CurrentUser() user?: AuthenticatedUser,
+        @Headers(IDEMPOTENCY_HEADER) idempotencyKey?: string,
     ): Promise<Order> {
-        return this.checkoutService.placeOrder(dto, user);
+        return this.checkoutService.placeOrder(dto, user, parseIdempotencyKey(idempotencyKey));
     }
 }
