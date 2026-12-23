@@ -1,3 +1,6 @@
+# Stop at the first failing command, so a failed build is never tagged or pushed.
+set -e
+
 git checkout package.json
 
 source script/docker/init-images.sh
