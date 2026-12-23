@@ -16,6 +16,7 @@ import {
     buildOrderPlacedMail,
     buildOrderStatusMail,
     buildShopNewOrderMail,
+    buildShopRefundNeededMail,
     CUSTOMER_NOTIFIED_STATUSES,
     type ShopInfo,
 } from './templates/order-mail.templates';
@@ -69,6 +70,7 @@ export class OrderMailListener {
 
     @OnEvent(ORDER_EVENTS.STATUS_CHANGED, { async: true })
     async onStatusChanged(event: OrderStatusChangedEvent): Promise<void> {
+        if (event.to === OrderStatus.CANCELLED) await this.notifyShopRefundNeeded(event.orderId);
         if (!CUSTOMER_NOTIFIED_STATUSES.includes(event.to)) return;
 
         await this.safely(`đơn ${event.orderId} -> ${event.to}`, async () => {
@@ -87,6 +89,34 @@ export class OrderMailListener {
                 ...content,
                 replyTo: shop.email,
                 idempotencyKey: `order-status-${order.id}-${event.to}`,
+            });
+        });
+    }
+
+    /**
+     * Đơn đã thu tiền rồi mới bị huỷ (khách tự huỷ đơn Stripe còn `pending`, hoặc
+     * admin huỷ): không có luồng nào tự hoàn tiền, nên báo shop làm tay.
+     *
+     * `paidAt` phân biệt với hai luồng ĐÃ tự hoàn tiền (tiền về sau khi đơn huỷ, hết
+     * hàng lúc tiền về): ở đó `paidAt` luôn null. Đơn tại quầy thì nhân viên tự huỷ
+     * ngay trước mặt khách, báo lại là thừa.
+     */
+    private async notifyShopRefundNeeded(orderId: string): Promise<void> {
+        await this.safely(`đơn ${orderId} cần hoàn tiền`, async () => {
+            const order = await this.ordersService.findOne(orderId);
+            const needsRefund =
+                order.paidAt !== null &&
+                order.paymentStatus === PaymentStatus.PAID &&
+                order.channel !== OrderChannel.IN_STORE;
+            if (!needsRefund) return;
+
+            const { orderNotifyEmails } = await this.notificationSettingsService.get();
+            if (orderNotifyEmails.length === 0) return;
+            const shop = await this.shopInfo();
+            await this.mail.send({
+                to: orderNotifyEmails,
+                ...buildShopRefundNeededMail(order, shop, this.adminOrderUrl(order)),
+                idempotencyKey: `order-refund-needed-${order.id}`,
             });
         });
     }

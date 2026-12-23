@@ -9,6 +9,7 @@ import {
     buildOrderPlacedMail,
     buildOrderStatusMail,
     buildShopNewOrderMail,
+    buildShopRefundNeededMail,
     shopPhoneLine,
     type ShopInfo,
 } from './order-mail.templates';
@@ -146,6 +147,25 @@ describe('order mail templates', () => {
         );
         expect(mail.html).toContain('https://admin.example/orders/order-1');
         expect(buildShopNewOrderMail(makeOrder(), shop, null).html).not.toContain('<a href');
+    });
+
+    it('mail báo shop cần hoàn tiền: nêu số tiền, lý do huỷ, mã Stripe và link admin', () => {
+        const mail = buildShopRefundNeededMail(
+            makeOrder({
+                status: OrderStatus.CANCELLED,
+                paymentStatus: PaymentStatus.PAID,
+                cancelReason: 'Khách hàng huỷ đơn',
+                stripePaymentIntentId: 'pi_123',
+            }),
+            shop,
+            'https://admin.example/orders/order-1',
+        );
+        expect(mail.subject).toBe(
+            '[Cần hoàn tiền] DH20261017-ABC123 — ¥20,500 — đơn đã thanh toán bị huỷ',
+        );
+        expect(mail.text).toContain('Lý do huỷ: Khách hàng huỷ đơn');
+        expect(mail.text).toContain('Mã Stripe: pi_123');
+        expect(mail.html).toContain('https://admin.example/orders/order-1');
     });
 
     it('footer có email hỗ trợ, bỏ dòng đó khi shop chưa nhập email', () => {

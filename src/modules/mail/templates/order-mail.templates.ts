@@ -313,6 +313,48 @@ export function buildShopNewOrderMail(
     };
 }
 
+/**
+ * Báo nhân viên: một đơn ĐÃ THU TIỀN vừa bị huỷ. Hệ thống không tự hoàn tiền cho
+ * trường hợp này (shop muốn xem lại rồi tự hoàn trên Stripe Dashboard), nên phải
+ * có người được báo — không thì shop giữ tiền của đơn đã huỷ mà không ai biết.
+ */
+export function buildShopRefundNeededMail(
+    order: Order,
+    shop: ShopInfo,
+    adminOrderUrl: string | null,
+): MailContent {
+    const t = DICTIONARIES.vi;
+    const address = order.shippingAddress;
+    const rows: Array<[string, string]> = [
+        ['Số tiền', formatYen(order.total)],
+        ['Thanh toán', t.paymentMethods[order.paymentMethod]],
+        ['Lý do huỷ', order.cancelReason ?? '—'],
+        ['Khách hàng', address.fullName],
+        ['Điện thoại', address.phone],
+        ['Email', order.customerEmail ?? '—'],
+    ];
+    if (order.stripePaymentIntentId) rows.push(['Mã Stripe', order.stripePaymentIntentId]);
+    const notice =
+        'Đơn này đã thu tiền rồi mới bị huỷ. Hệ thống KHÔNG tự hoàn tiền: hãy hoàn tiền ' +
+        'cho khách, rồi chuyển đơn sang "Đã hoàn tiền" trong trang quản trị.';
+
+    return {
+        subject: `[Cần hoàn tiền] ${order.code} — ${formatYen(order.total)} — đơn đã thanh toán bị huỷ`,
+        html: layout(shop, `Cần hoàn tiền đơn ${escapeHtml(order.code)}`, [
+            paragraph(notice),
+            keyValueTable(rows),
+            adminOrderUrl ? button('Mở đơn trong trang quản trị', adminOrderUrl) : '',
+        ]),
+        text: [
+            `Cần hoàn tiền đơn ${order.code}`,
+            notice,
+            '',
+            ...rows.map(([key, value]) => `${key}: ${value}`),
+            adminOrderUrl ? `\nMở đơn: ${adminOrderUrl}` : '',
+        ].join('\n'),
+    };
+}
+
 // ---------------------------------------------------------------------------
 // Khối nội dung dùng chung
 // ---------------------------------------------------------------------------
