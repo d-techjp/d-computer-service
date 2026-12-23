@@ -1,5 +1,7 @@
 import { plainToInstance, type ClassConstructor, type TransformFnParams } from 'class-transformer';
 
+import { sanitizeRichText } from '../utils/rich-text.util';
+
 /**
  * Helper cho `@Transform(...)`. class-transformer khai báo `value` là `any`,
  * nên toàn bộ ép kiểu về `unknown` được gom vào một chỗ ở đây thay vì rải trong DTO.
@@ -163,4 +165,10 @@ export const toLowerTrimmedArray = ({ value }: TransformFnParams): unknown => {
         .filter((part): part is string => typeof part === 'string')
         .map((part) => part.trim().toLowerCase())
         .filter((part) => part.length > 0);
+};
+
+/** HTML từ rich text editor -> đã lọc theo danh sách cho phép; không phải chuỗi thì để validator báo lỗi. */
+export const toSanitizedRichText = ({ value }: TransformFnParams): unknown => {
+    const raw: unknown = value;
+    return typeof raw === 'string' ? sanitizeRichText(raw) : raw;
 };

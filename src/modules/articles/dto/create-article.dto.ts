@@ -1,4 +1,4 @@
-import { toTrimmed } from '../../../common/transformers/transform.helpers';
+import { toSanitizedRichText, toTrimmed } from '../../../common/transformers/transform.helpers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
@@ -37,6 +37,8 @@ export class CreateArticleDto {
     excerpt?: string;
 
     @ApiProperty({ description: 'Nội dung bài viết (HTML hoặc Markdown)' })
+    // Lọc trước khi kiểm tra độ dài và lưu — xem `sanitizeRichText`
+    @Transform(toSanitizedRichText)
     @IsString()
     @MinLength(10)
     content: string;

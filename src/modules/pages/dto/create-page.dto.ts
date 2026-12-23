@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEnum, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
-import { toTrimmed } from '../../../common/transformers/transform.helpers';
+import { toSanitizedRichText, toTrimmed } from '../../../common/transformers/transform.helpers';
 import { SLUG_MESSAGE, SLUG_RULE } from '../../categories/dto/create-category.dto';
 import { PageStatus } from '../entities/page.entity';
 
@@ -25,6 +25,8 @@ export class CreatePageDto {
     slug: string;
 
     @ApiProperty({ description: 'Nội dung HTML từ editor' })
+    // Lọc trước khi kiểm tra độ dài và lưu — xem `sanitizeRichText`
+    @Transform(toSanitizedRichText)
     @IsString()
     @MinLength(10)
     content: string;
