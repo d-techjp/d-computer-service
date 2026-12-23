@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { extname } from 'node:path';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { MIME_TO_EXTENSION, type UploadFolder } from './constants/upload.constants';
+import { detectImageType } from './image-signature';
 import type { UploadImageResponseDto } from './dto/upload-image-response.dto';
 import { R2StorageService } from './r2-storage.service';
 
@@ -15,14 +15,22 @@ export class UploadsService {
     ): Promise<UploadImageResponseDto> {
         if (!file) throw new BadRequestException('Vui lòng chọn ảnh cần tải lên');
 
-        const key = this.buildObjectKey(folder, file);
-        const { url } = await this.r2StorageService.upload(key, file.buffer, file.mimetype);
+        // Tin nội dung file, không tin `file.mimetype` do bên gửi khai — xem `detectImageType`
+        const mimeType = detectImageType(file.buffer);
+        if (!mimeType) {
+            throw new BadRequestException(
+                `"${file.originalname}" không phải ảnh JPEG, PNG, WebP hoặc GIF hợp lệ`,
+            );
+        }
+
+        const key = `${folder}/${randomUUID()}${MIME_TO_EXTENSION[mimeType]}`;
+        const { url } = await this.r2StorageService.upload(key, file.buffer, mimeType);
 
         return {
             url,
             key,
             originalName: file.originalname,
-            mimeType: file.mimetype,
+            mimeType,
             size: file.size,
         };
     }
@@ -36,11 +44,5 @@ export class UploadsService {
         }
 
         return Promise.all(files.map((file) => this.uploadImage(file, folder)));
-    }
-
-    /** `${folder}/<uuid>.<ext>` — tên ngẫu nhiên, không phụ thuộc tên file gốc của người dùng. */
-    private buildObjectKey(folder: UploadFolder, file: Express.Multer.File): string {
-        const ext = MIME_TO_EXTENSION[file.mimetype] ?? extname(file.originalname).toLowerCase();
-        return `${folder}/${randomUUID()}${ext}`;
     }
 }
