@@ -3,6 +3,8 @@ import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestj
 import { LogActivity } from '../../../common/decorators/activity-log.decorator';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
+import { RateLimit } from '../../../common/decorators/rate-limit.decorator';
+import { PLACE_ORDER_RATE_LIMIT } from '../../orders/enums/order-rate-limit';
 import { OptionalJwtAuthGuard } from '../../../common/guards/optional-jwt-auth.guard';
 import type { AuthenticatedUser } from '../../../common/interfaces/authenticated-user.interface';
 import { ActivityAction } from '../../activity-logs/enums/activity-action.enum';
@@ -21,6 +23,7 @@ import {
 export class ClientStripeCheckoutController {
     constructor(private readonly stripeCheckoutService: StripeCheckoutService) {}
 
+    @RateLimit(PLACE_ORDER_RATE_LIMIT)
     @Post()
     @LogActivity({ action: ActivityAction.ORDER_PLACED, resource: 'order' })
     @ApiCreatedResponse({ type: StripeCheckoutResultDto })

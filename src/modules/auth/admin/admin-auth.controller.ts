@@ -3,6 +3,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AdminController } from '../../../common/decorators/admin-controller.decorator';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
+import { RateLimit } from '../../../common/decorators/rate-limit.decorator';
 import type { AuthenticatedUser } from '../../../common/interfaces/authenticated-user.interface';
 import { UsersService } from '../../users/application/users.service';
 import { User } from '../../users/entities/user.entity';
@@ -27,6 +28,8 @@ export class AdminAuthController {
         private readonly usersService: UsersService,
     ) {}
 
+    // Trang quản trị không có captcha: đây là lớp duy nhất chặn dò mật khẩu nhân viên
+    @RateLimit({ name: 'admin-login', limit: 10, windowSeconds: 600 })
     @Public()
     @Post('login')
     @HttpCode(HttpStatus.OK)
