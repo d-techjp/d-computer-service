@@ -84,7 +84,7 @@ Always run `npm run lint && npm run typecheck && npm test` before reporting done
 
 ## Deploy & environment
 
-- Pushing `main` triggers GitHub Actions: build image → Docker Hub → SSH to VPS `/var/www/d-computer`
+- Pushing `main` triggers GitHub Actions: build image → GHCR (`ghcr.io/d-techjp/d-computer-service:1.0`) → SSH to VPS `/var/www/d-computer`
   → `docker compose pull/up`. **Pushing main deploys to production**, so ask before pushing.
 - Prod: port 3030, shares the Postgres container `smsf-db` (database `d_computer_service`); migrations
   run at boot when `DB_RUN_MIGRATIONS=true`. Daily `pg_dump` backup at 03:00 (kept 14 days on the VPS,
