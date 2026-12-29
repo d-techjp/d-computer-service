@@ -10,6 +10,9 @@ else
     docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}
     docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG_COMMIT}
 
-    docker push ${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG_COMMIT}
-    docker push ${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}
+    # --platform: push a plain single-platform manifest, not the image index Docker's containerd store
+    # keeps locally. GHCR reads org.opencontainers.image.source from that manifest's config to link the
+    # package to its repo, which the workflow's GITHUB_TOKEN needs to create and push the package.
+    docker push --platform linux/amd64 ${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG_COMMIT}
+    docker push --platform linux/amd64 ${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}
 fi
