@@ -63,7 +63,6 @@ export class ClientAuthController {
     }
 
     @Public()
-    @UseGuards(TurnstileGuard)
     @Post('google')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({
